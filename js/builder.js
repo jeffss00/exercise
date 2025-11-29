@@ -5,6 +5,8 @@ import {
   MODE_OPTIONS,
   MODE_LABELS,
   ECHO_LEVELS,
+  BAND_CURVES,
+  BAND_CONFIG,
   SHARE_ICON_HTML,
   SHARE_SUCCESS_HTML,
   SHARE_ERROR_HTML,
@@ -341,7 +343,8 @@ const PROGRAM_MODE_MAP = {
   PUMP: 1,
   TIME_UNDER_TENSION: 2,
   TIME_UNDER_TENSION_BEAST: 3,
-  ECCENTRIC: 4
+  ECCENTRIC: 4,
+  BANDS: 0 // BANDS uses OLD_SCHOOL as base mode; variable resistance is applied via bandCurve
 };
 const PROGRAM_MODE_REVERSE_MAP = Object.entries(PROGRAM_MODE_MAP).reduce((acc, [key, value]) => {
   acc[value] = key;
@@ -916,7 +919,7 @@ export const buildPlanItems = () => {
         const parsedPercent = Number.parseFloat(set.progressionPercent);
         const progressionPercent = Number.isFinite(parsedPercent) ? clamp(parsedPercent, -100, 400) : null;
 
-        items.push({
+        const exerciseItem = {
           type: 'exercise',
           name: displayName,
           mode: modeCode,
@@ -942,7 +945,15 @@ export const buildPlanItems = () => {
           builderMeta,
           weightUnit: currentUnit,
           exerciseIdNew: exerciseNumericId
-        });
+        };
+
+        // Add band curve for BANDS mode (variable resistance based on ROM)
+        if (mode === 'BANDS') {
+          exerciseItem.bandCurve = set.bandCurve || BAND_CONFIG.DEFAULT_CURVE;
+          exerciseItem.isBandMode = true;
+        }
+
+        items.push(exerciseItem);
       }
     });
   });
@@ -1056,12 +1067,26 @@ const createEntryFromPlanItem = (item, index) => {
           : '';
     } else {
       const metaMode = typeof setData.mode === 'string' ? setData.mode : null;
+      // Handle BANDS mode: if item has bandCurve or isBandMode, it's a BANDS mode exercise
+      const isBandMode = item?.isBandMode || item?.bandCurve;
       const builderMode =
-        metaMode ||
-        (modeValue != null && Object.prototype.hasOwnProperty.call(PROGRAM_MODE_REVERSE_MAP, modeValue)
-          ? PROGRAM_MODE_REVERSE_MAP[modeValue]
-          : 'OLD_SCHOOL');
+        isBandMode
+          ? 'BANDS'
+          : metaMode ||
+            (modeValue != null && Object.prototype.hasOwnProperty.call(PROGRAM_MODE_REVERSE_MAP, modeValue)
+              ? PROGRAM_MODE_REVERSE_MAP[modeValue]
+              : 'OLD_SCHOOL');
       set.mode = builderMode;
+
+      // Set bandCurve for BANDS mode
+      if (isBandMode) {
+        set.bandCurve =
+          typeof setData.bandCurve === 'string' && BAND_CURVES.some((c) => c.value === setData.bandCurve)
+            ? setData.bandCurve
+            : typeof item?.bandCurve === 'string' && BAND_CURVES.some((c) => c.value === item.bandCurve)
+              ? item.bandCurve
+              : BAND_CONFIG.DEFAULT_CURVE;
+      }
       const repsValue =
         typeof setData.reps === 'string'
           ? setData.reps
@@ -1268,7 +1293,19 @@ export const loadPlanIntoBuilder = (planItems = [], options = {}) => {
               set.echoLevel = levelValue;
               set.eccentricPct = typeof setData.eccentricPct === 'string' ? setData.eccentricPct : set.eccentricPct;
             } else {
-              set.mode = typeof setData.mode === 'string' ? setData.mode : set.mode;
+              // Handle BANDS mode
+              const isBandMode = item?.isBandMode || item?.bandCurve || setData.mode === 'BANDS';
+              if (isBandMode) {
+                set.mode = 'BANDS';
+                set.bandCurve =
+                  typeof setData.bandCurve === 'string' && BAND_CURVES.some((c) => c.value === setData.bandCurve)
+                    ? setData.bandCurve
+                    : typeof item?.bandCurve === 'string' && BAND_CURVES.some((c) => c.value === item.bandCurve)
+                      ? item.bandCurve
+                      : BAND_CONFIG.DEFAULT_CURVE;
+              } else {
+                set.mode = typeof setData.mode === 'string' ? setData.mode : set.mode;
+              }
             }
 
             set.reps = typeof setData.reps === 'string' ? setData.reps : set.reps;
@@ -1487,6 +1524,7 @@ export const renderSetRow = (exerciseId, set, index) => {
 
   if (!set.mode) set.mode = 'OLD_SCHOOL';
   if (!set.echoLevel) set.echoLevel = ECHO_LEVELS[0].value;
+  if (!set.bandCurve) set.bandCurve = BAND_CONFIG.DEFAULT_CURVE;
 
   const modeCell = document.createElement('td');
   modeCell.className = 'mode-cell';
@@ -1516,6 +1554,24 @@ export const renderSetRow = (exerciseId, set, index) => {
   const echoWrapper = document.createElement('div');
   echoWrapper.className = 'mode-echo';
   echoWrapper.appendChild(echoSelect);
+
+  const bandSelect = document.createElement('select');
+  bandSelect.className = 'mode-band-select';
+  BAND_CURVES.forEach((opt) => {
+    const option = document.createElement('option');
+    option.value = opt.value;
+    option.textContent = opt.label;
+    option.title = opt.description || '';
+    option.selected = set.bandCurve === opt.value;
+    bandSelect.appendChild(option);
+  });
+  bandSelect.addEventListener('change', () => {
+    set.bandCurve = bandSelect.value;
+    persistState();
+  });
+  const bandWrapper = document.createElement('div');
+  bandWrapper.className = 'mode-band';
+  bandWrapper.appendChild(bandSelect);
 
   const repsCell = document.createElement('td');
   const repsInput = document.createElement('input');
@@ -1832,6 +1888,12 @@ export const renderSetRow = (exerciseId, set, index) => {
 
   const updateWeightVisibility = () => {
     const isEcho = set.mode === 'ECHO';
+    const isBands = set.mode === 'BANDS';
+
+    // Remove both wrappers first to avoid duplicates
+    if (echoWrapper.parentElement === modeCell) echoWrapper.remove();
+    if (bandWrapper.parentElement === modeCell) bandWrapper.remove();
+
     if (isEcho) {
       weightWrapper.style.display = 'none';
       repProgressionWrapper.style.display = 'none';
@@ -1839,13 +1901,23 @@ export const renderSetRow = (exerciseId, set, index) => {
       progressionPercentWrapper.style.display = 'none';
       progressionEmptyLabel.textContent = 'Echo';
       progressionEmptyLabel.style.display = '';
-      if (!modeCell.contains(echoWrapper)) modeCell.appendChild(echoWrapper);
+      modeCell.appendChild(echoWrapper);
       if (!echoNote.parentElement) weightCell.appendChild(echoNote);
+    } else if (isBands) {
+      // BANDS mode: show weight input and band curve selector
+      weightWrapper.style.display = '';
+      repProgressionWrapper.style.display = '';
+      updateProgressionInputs();
+      modeCell.appendChild(bandWrapper);
+      if (echoNote.parentElement === weightCell) echoNote.remove();
+      weightInput.value = set.weight || '';
+      repProgressionInput.value = set.progression || '';
+      progressionInput.value = set.overloadValue || '';
+      progressionPercentInput.value = set.progressionPercent || '';
     } else {
       weightWrapper.style.display = '';
-       repProgressionWrapper.style.display = '';
+      repProgressionWrapper.style.display = '';
       updateProgressionInputs();
-      if (echoWrapper.parentElement === modeCell) echoWrapper.remove();
       if (echoNote.parentElement === weightCell) echoNote.remove();
       weightInput.value = set.weight || '';
       repProgressionInput.value = set.progression || '';
@@ -1899,6 +1971,9 @@ export const renderSetRow = (exerciseId, set, index) => {
     if (set.mode === 'ECHO' && set.stopAtTop) {
       set.stopAtTop = false;
       stopAtTopCheckbox.checked = false;
+    }
+    if (set.mode === 'BANDS' && !set.bandCurve) {
+      set.bandCurve = BAND_CONFIG.DEFAULT_CURVE;
     }
     updateIntensityControl();
     persistState();

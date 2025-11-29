@@ -14,7 +14,8 @@ export const MODE_OPTIONS = [
   { value: 'TIME_UNDER_TENSION_BEAST', label: 'Time Under Tension Beast Mode' },
   { value: 'PUMP', label: 'Pump' },
   { value: 'ECCENTRIC', label: 'Eccentric' },
-  { value: 'ECHO', label: 'Echo Mode' }
+  { value: 'ECHO', label: 'Echo Mode' },
+  { value: 'BANDS', label: 'Bands' }
 ];
 
 export const MODE_LABELS = MODE_OPTIONS.reduce((acc, opt) => {
@@ -28,6 +29,19 @@ export const ECHO_LEVELS = [
   { value: 'HARDEST', label: 'Hardest' },
   { value: 'EPIC', label: 'Epic' }
 ];
+
+export const BAND_CURVES = [
+  { value: 'STANDARD', label: 'Standard', description: 'Light at bottom → Heavy at top' },
+  { value: 'REVERSE', label: 'Reverse', description: 'Heavy at bottom → Light at top' },
+  { value: 'LINEAR', label: 'Linear (Hooke\'s Law)', description: 'Even progression throughout ROM' },
+  { value: 'STEEP', label: 'Steep', description: 'Doubled/stacked bands feel' },
+  { value: 'ACCOMMODATING', label: 'Accommodating', description: '50% constant + 50% variable' }
+];
+
+export const BAND_CONFIG = {
+  MIN_TENSION_RATIO: 0.15,
+  DEFAULT_CURVE: 'STANDARD'
+};
 
 export const SHARE_ICON_HTML = '<span aria-hidden="true">&#128279;</span><span class="sr-only">Share</span>';
 export const SHARE_SUCCESS_HTML = '<span aria-hidden="true">&#10003;</span><span class="sr-only">Copied</span>';

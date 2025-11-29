@@ -3125,12 +3125,24 @@
                             <label for="mode" id="modeLabel"
                                 >Workout Mode:</label
                             >
-                            <select id="mode">
+                            <select id="mode" onchange="app.onModeChange && app.onModeChange()">
                                 <option value="0">Old School</option>
                                 <option value="1">Pump</option>
                                 <option value="2">TUT</option>
                                 <option value="3">TUT Beast</option>
                                 <option value="4">Eccentric Only</option>
+                                <option value="BANDS">Bands</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="bandCurveGroup" style="display: none;">
+                            <label for="bandCurve">Band Curve:</label>
+                            <select id="bandCurve">
+                                <option value="STANDARD">Standard (Light→Heavy)</option>
+                                <option value="REVERSE">Reverse (Heavy→Light)</option>
+                                <option value="LINEAR">Linear</option>
+                                <option value="STEEP">Steep</option>
+                                <option value="ACCOMMODATING">Accommodating</option>
                             </select>
                         </div>
 
@@ -4021,6 +4033,7 @@
         <script type="module" src="../shared/version.js"></script>
         <script type="module" src="../shared/weight-utils.js"></script>
         <script type="module" src="../shared/echo-telemetry.js"></script>
+        <script type="module" src="../shared/band.js"></script>
         <script src="modes.js"></script>
         <script src="protocol.js"></script>
         <script src="device.js"></script>

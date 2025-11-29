@@ -1,5 +1,5 @@
 // Persistence helpers: serialize workout state, load from storage, handle share links.
-import { STORAGE_KEY, ECHO_LEVELS } from './constants.js';
+import { STORAGE_KEY, ECHO_LEVELS, BAND_CURVES, BAND_CONFIG } from './constants.js';
 import { state } from './context.js';
 import { setActiveGrouping } from './grouping.js';
 import { getStoredUnitPreference, setStoredUnitPreference } from '../shared/weight-utils.js';
@@ -100,6 +100,7 @@ export const createSet = () => ({
   mode: 'OLD_SCHOOL',
   echoLevel: ECHO_LEVELS[0].value,
   eccentricPct: 100,
+  bandCurve: BAND_CONFIG.DEFAULT_CURVE,
   progression: '',
   overloadValue: '',
   progressionPercent: '',
