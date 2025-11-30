@@ -109,9 +109,13 @@
         this.applyAppVersion();
       };
 
-      document.addEventListener("workouttime:version-ready", updateVersionBadge, {
-        once: true,
-      });
+      document.addEventListener(
+        "workouttime:version-ready",
+        updateVersionBadge,
+        {
+          once: true,
+        }
+      );
     },
 
     applyAppVersion() {
@@ -119,8 +123,8 @@
         typeof globalThis !== "undefined"
           ? globalThis
           : typeof window !== "undefined"
-            ? window
-            : null;
+          ? window
+          : null;
 
       const badge =
         typeof document !== "undefined"
@@ -190,11 +194,11 @@
       const friendly = this.weightUnit === "kg" ? "kilograms" : "pounds";
       button.setAttribute(
         "aria-label",
-        `Toggle between kilograms and pounds (currently ${friendly})`,
+        `Toggle between kilograms and pounds (currently ${friendly})`
       );
       button.setAttribute(
         "aria-pressed",
-        this.weightUnit === "lb" ? "true" : "false",
+        this.weightUnit === "lb" ? "true" : "false"
       );
     },
 
@@ -221,7 +225,7 @@
       if (weightInput && weightKg !== null && !Number.isNaN(weightKg)) {
         weightInput.value = this.formatWeightValue(
           weightKg,
-          this.getWeightInputDecimals(),
+          this.getWeightInputDecimals()
         );
       }
 
@@ -232,7 +236,7 @@
       ) {
         progressionInput.value = this.formatWeightValue(
           progressionKg,
-          this.getProgressionInputDecimals(),
+          this.getProgressionInputDecimals()
         );
       }
 
@@ -293,10 +297,10 @@
       if (progressionInput) {
         const maxDisplay = this.convertKgToDisplay(3);
         progressionInput.min = (-maxDisplay).toFixed(
-          this.getProgressionInputDecimals(),
+          this.getProgressionInputDecimals()
         );
         progressionInput.max = maxDisplay.toFixed(
-          this.getProgressionInputDecimals(),
+          this.getProgressionInputDecimals()
         );
         progressionInput.step = 0.1;
       }
@@ -306,7 +310,7 @@
       const min = this.convertKgToDisplay(0);
       const max = this.convertKgToDisplay(100);
       return `${min.toFixed(this.getWeightInputDecimals())}-${max.toFixed(
-        this.getWeightInputDecimals(),
+        this.getWeightInputDecimals()
       )} ${this.getUnitLabel()}`;
     },
 
@@ -400,23 +404,23 @@
       return Number.isFinite(converted) ? converted : NaN;
     },
 
-  applyUnitToChart() {
-    if (
-      !this.chartManager ||
-      typeof this.chartManager.setLoadUnit !== "function"
-    ) {
-      return;
-    }
+    applyUnitToChart() {
+      if (
+        !this.chartManager ||
+        typeof this.chartManager.setLoadUnit !== "function"
+      ) {
+        return;
+      }
 
-    const unitLabel = this.getUnitLabel();
-    const decimals = this.getLoadDisplayDecimalsForUnit(unitLabel);
+      const unitLabel = this.getUnitLabel();
+      const decimals = this.getLoadDisplayDecimalsForUnit(unitLabel);
 
-    this.chartManager.setLoadUnit({
-      label: unitLabel,
-      decimals,
-      toDisplay: (kg) => this.convertKgToDisplay(kg, unitLabel),
-    });
-  },
+      this.chartManager.setLoadUnit({
+        label: unitLabel,
+        decimals,
+        toDisplay: (kg) => this.convertKgToDisplay(kg, unitLabel),
+      });
+    },
 
     formatWeightValue(kg, decimals = undefined, unit = this.weightUnit) {
       if (kg === null || kg === undefined || isNaN(kg)) {
@@ -536,10 +540,12 @@
         const collapsed = !!this.sidebarCollapsed;
         toggle.setAttribute(
           "aria-label",
-          collapsed ? "Expand sidebar" : "Collapse sidebar",
+          collapsed ? "Expand sidebar" : "Collapse sidebar"
         );
         if (icon) {
-          icon.className = collapsed ? "bi bi-chevron-right" : "bi bi-chevron-left";
+          icon.className = collapsed
+            ? "bi bi-chevron-right"
+            : "bi bi-chevron-left";
         }
       } else {
         toggle.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
@@ -569,11 +575,9 @@
       ) {
         return false;
       }
-      return window
-        .matchMedia(
-          "(orientation: portrait) and (min-width: 769px) and (max-width: 1024px)",
-        )
-        .matches;
+      return window.matchMedia(
+        "(orientation: portrait) and (min-width: 769px) and (max-width: 1024px)"
+      ).matches;
     },
 
     loadSidebarPreference() {
@@ -596,7 +600,7 @@
       try {
         window.localStorage.setItem(
           "vitruvian.sidebar.collapsed",
-          collapsed ? "true" : "false",
+          collapsed ? "true" : "false"
         );
       } catch {
         // ignore storage issues
@@ -606,4 +610,3 @@
 
   root.VitruvianUiPrototype = UiPrototype;
 })(typeof window !== "undefined" ? window : globalThis);
-

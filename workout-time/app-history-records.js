@@ -24,7 +24,10 @@
         const parsed = JSON.parse(raw);
         const entries = Array.isArray(parsed)
           ? parsed
-          : Object.keys(parsed || {}).map((key) => ({ key, ...(parsed[key] || {}) }));
+          : Object.keys(parsed || {}).map((key) => ({
+              key,
+              ...(parsed[key] || {}),
+            }));
 
         const records = {};
         for (const entry of entries) {
@@ -45,7 +48,9 @@
       }
 
       try {
-        const raw = window.localStorage.getItem("vitruvian.personalRecords.syncState");
+        const raw = window.localStorage.getItem(
+          "vitruvian.personalRecords.syncState"
+        );
         if (!raw) {
           return { dirty: false, pendingDropboxSync: false };
         }
@@ -71,7 +76,7 @@
           JSON.stringify({
             dirty: !!this._personalRecordsDirty,
             pendingDropboxSync: !!this._pendingPersonalRecordsDropboxSync,
-          }),
+          })
         );
       } catch {
         /* ignore storage errors */
@@ -129,7 +134,7 @@
       try {
         window.localStorage.setItem(
           "vitruvian.personalRecords",
-          JSON.stringify(this.personalRecords || {}),
+          JSON.stringify(this.personalRecords || {})
         );
       } catch {
         /* ignore persistence errors */
@@ -163,7 +168,9 @@
       let timestamp = null;
       if (timestampValue) {
         const date =
-          timestampValue instanceof Date ? timestampValue : new Date(timestampValue);
+          timestampValue instanceof Date
+            ? timestampValue
+            : new Date(timestampValue);
         if (!Number.isNaN(date.getTime())) {
           timestamp = date.toISOString();
         }
@@ -177,7 +184,7 @@
       return Object.values(source)
         .map((record) => ({ ...record }))
         .sort((a, b) =>
-          a.label.localeCompare(b.label, undefined, { sensitivity: "base" }),
+          a.label.localeCompare(b.label, undefined, { sensitivity: "base" })
         );
     },
 
@@ -190,7 +197,9 @@
       const unitLabel = this.getUnitLabel();
       const decimals = this.getLoadDisplayDecimals();
       const wrapper = document.getElementById("personalBestWrapper");
-      const labelEl = wrapper ? wrapper.querySelector(".personal-best-label") : null;
+      const labelEl = wrapper
+        ? wrapper.querySelector(".personal-best-label")
+        : null;
       const current = this.currentWorkout;
 
       const hasIdentity =
@@ -247,7 +256,8 @@
 
       if (this.currentWorkout) {
         this.currentWorkout.hasNewPersonalBest = true;
-        const celebrated = Number(this.currentWorkout.celebratedPersonalBestKg) || 0;
+        const celebrated =
+          Number(this.currentWorkout.celebratedPersonalBestKg) || 0;
         if (bestKg > celebrated) {
           this.currentWorkout.celebratedPersonalBestKg = bestKg;
         }
@@ -294,14 +304,17 @@
         piece.className = "confetti-piece";
         piece.style.backgroundColor = colors[i % colors.length];
         piece.style.left = `${Math.random() * 100}%`;
-        piece.style.setProperty("--confetti-duration", `${2.4 + Math.random()}s`);
+        piece.style.setProperty(
+          "--confetti-duration",
+          `${2.4 + Math.random()}s`
+        );
         piece.style.setProperty(
           "--rotate-start",
-          `${Math.floor(Math.random() * 360)}deg`,
+          `${Math.floor(Math.random() * 360)}deg`
         );
         piece.style.setProperty(
           "--rotate-end",
-          `${360 + Math.floor(Math.random() * 720)}deg`,
+          `${360 + Math.floor(Math.random() * 720)}deg`
         );
         piece.style.animationDelay = `${Math.random() * 0.6}s`;
 
@@ -345,10 +358,13 @@
       const epsilon = 0.0001;
       const isNewPR = currentPeakKg > priorBestKg + epsilon;
       const matchedPR =
-        !isNewPR && Math.abs(currentPeakKg - priorBestKg) <= epsilon && priorBestKg > 0;
+        !isNewPR &&
+        Math.abs(currentPeakKg - priorBestKg) <= epsilon &&
+        priorBestKg > 0;
 
       const bestKg = Math.max(currentPeakKg, priorBestKg);
-      const deltaKg = priorBestKg > 0 ? currentPeakKg - priorBestKg : currentPeakKg;
+      const deltaKg =
+        priorBestKg > 0 ? currentPeakKg - priorBestKg : currentPeakKg;
       const deltaPct =
         priorBestKg > 0 && Number.isFinite(priorBestKg)
           ? ((currentPeakKg - priorBestKg) / priorBestKg) * 100
@@ -366,7 +382,7 @@
         banner.textContent = `New total load PR for ${identity.label}: ${bestDisplay}!`;
         this.addLogEntry(
           `New total load PR for ${identity.label}: ${bestDisplay}`,
-          "success",
+          "success"
         );
       } else if (matchedPR) {
         status = "matched";
@@ -374,13 +390,13 @@
         banner.textContent = `Matched total load PR for ${identity.label}: ${bestDisplay}`;
         this.addLogEntry(
           `Matched total load PR for ${identity.label}: ${bestDisplay}`,
-          "info",
+          "info"
         );
       } else {
         banner.textContent = `Total load PR for ${identity.label}: ${bestDisplay} (current set ${currentDisplay})`;
         this.addLogEntry(
           `Total load PR for ${identity.label} remains ${bestDisplay} (current set ${currentDisplay})`,
-          "info",
+          "info"
         );
       }
 
@@ -412,11 +428,14 @@
       if (!Number.isFinite(peak) || peak <= 0) {
         peak = 0;
 
-        if (Array.isArray(workout.movementData) && workout.movementData.length > 0) {
+        if (
+          Array.isArray(workout.movementData) &&
+          workout.movementData.length > 0
+        ) {
           for (const point of workout.movementData) {
             const cablePeak = Math.max(
               Number(point.loadA) || 0,
-              Number(point.loadB) || 0,
+              Number(point.loadB) || 0
             );
             if (cablePeak > peak) {
               peak = cablePeak;
@@ -458,7 +477,9 @@
             ? new Date(record.timestamp).getTime()
             : null;
           const workoutTimestamp = this.getWorkoutTimestamp(excludeWorkout);
-          const workoutTime = workoutTimestamp ? workoutTimestamp.getTime() : null;
+          const workoutTime = workoutTimestamp
+            ? workoutTimestamp.getTime()
+            : null;
           const epsilon = 0.0001;
           const workoutPeak = this.calculateTotalLoadPeakKg(excludeWorkout);
 
@@ -518,8 +539,11 @@
 
       const baseIdentity = this.getWorkoutIdentityInfo(this.currentWorkout);
       const identity = this.isEchoWorkout(this.currentWorkout)
-        ? this.getEchoPhaseIdentity(baseIdentity, "concentric", this.currentWorkout) ||
-          baseIdentity
+        ? this.getEchoPhaseIdentity(
+            baseIdentity,
+            "concentric",
+            this.currentWorkout
+          ) || baseIdentity
         : baseIdentity;
       if (identity) {
         this.currentWorkout.identityKey = identity.key;
@@ -533,7 +557,11 @@
       }
       if (this.isEchoWorkout(this.currentWorkout)) {
         this.currentWorkout.echoEccentricIdentity =
-          this.getEchoPhaseIdentity(baseIdentity, "eccentric", this.currentWorkout) || null;
+          this.getEchoPhaseIdentity(
+            baseIdentity,
+            "eccentric",
+            this.currentWorkout
+          ) || null;
       } else {
         this.currentWorkout.echoEccentricIdentity = null;
       }
@@ -557,7 +585,7 @@
         workout?.exerciseIdNew ??
           workout?.planExerciseIdNew ??
           workout?.builderMeta?.exerciseIdNew ??
-          workout?.builderMeta?.exerciseNumericId,
+          workout?.builderMeta?.exerciseNumericId
       );
       const setName =
         typeof workout.setName === "string" && workout.setName.trim().length > 0
@@ -578,7 +606,10 @@
         };
       }
       if (setName) {
-        return { key: `set:${setName.toLowerCase()}`, label: addEchoSuffix(setName) };
+        return {
+          key: `set:${setName.toLowerCase()}`,
+          label: addEchoSuffix(setName),
+        };
       }
 
       const mode =
@@ -586,7 +617,10 @@
           ? workout.mode.trim()
           : null;
       if (mode) {
-        return { key: `mode:${mode.toLowerCase()}`, label: addEchoSuffix(mode) };
+        return {
+          key: `mode:${mode.toLowerCase()}`,
+          label: addEchoSuffix(mode),
+        };
       }
 
       return null;
@@ -808,7 +842,11 @@
         return null;
       }
 
-      const candidates = [workout.endTime, workout.timestamp, workout.startTime];
+      const candidates = [
+        workout.endTime,
+        workout.timestamp,
+        workout.startTime,
+      ];
       for (const candidate of candidates) {
         if (candidate instanceof Date && !Number.isNaN(candidate.getTime())) {
           return candidate;
@@ -878,7 +916,8 @@
 
       const baseIdentity = this.getWorkoutIdentityInfo(workout);
       const identity = this.isEchoWorkout(workout)
-        ? this.getEchoPhaseIdentity(baseIdentity, "concentric", workout) || baseIdentity
+        ? this.getEchoPhaseIdentity(baseIdentity, "concentric", workout) ||
+          baseIdentity
         : baseIdentity;
       if (!identity) {
         this.clearPersonalRecordCandidate();
@@ -901,12 +940,16 @@
         identity,
         targetWeightKg,
         timestamp,
-        { reason: options.reason || "workout-complete" },
+        { reason: options.reason || "workout-complete" }
       );
 
       if (this.isEchoWorkout(workout)) {
         const analysis = this.ensurePhaseAnalysis(workout);
-        const eccIdentity = this.getEchoPhaseIdentity(baseIdentity, "eccentric", workout);
+        const eccIdentity = this.getEchoPhaseIdentity(
+          baseIdentity,
+          "eccentric",
+          workout
+        );
         if (
           analysis &&
           eccIdentity &&
@@ -917,7 +960,7 @@
             eccIdentity,
             analysis.maxEccentricKg,
             timestamp,
-            { reason: "echo-workout-complete" },
+            { reason: "echo-workout-complete" }
           );
         }
       }
@@ -998,7 +1041,9 @@
       }
 
       if (!options.skipDropboxSync) {
-        this.queuePersonalRecordsDropboxSync(options.reason || "personal-record-update");
+        this.queuePersonalRecordsDropboxSync(
+          options.reason || "personal-record-update"
+        );
       }
 
       return true;
@@ -1026,7 +1071,10 @@
         const existingMs =
           existing.timestamp instanceof Date ? existing.timestamp.getTime() : 0;
 
-        if (delta > epsilon || (Math.abs(delta) <= epsilon && tsMs > existingMs)) {
+        if (
+          delta > epsilon ||
+          (Math.abs(delta) <= epsilon && tsMs > existingMs)
+        ) {
           bestByIdentity.set(identity.key, { identity, weightKg, timestamp });
         }
       };
@@ -1042,14 +1090,19 @@
           const analysis = this.ensurePhaseAnalysis(workout);
           if (analysis) {
             const concIdentity =
-              this.getEchoPhaseIdentity(identity, "concentric", workout) || identity;
+              this.getEchoPhaseIdentity(identity, "concentric", workout) ||
+              identity;
             if (
               Number.isFinite(analysis.maxConcentricKg) &&
               analysis.maxConcentricKg > 0
             ) {
               registerBest(concIdentity, analysis.maxConcentricKg, timestamp);
             }
-            const eccIdentity = this.getEchoPhaseIdentity(identity, "eccentric", workout);
+            const eccIdentity = this.getEchoPhaseIdentity(
+              identity,
+              "eccentric",
+              workout
+            );
             if (
               eccIdentity &&
               Number.isFinite(analysis.maxEccentricKg) &&
@@ -1078,7 +1131,7 @@
           {
             skipDropboxSync: true,
             skipCacheSave: true,
-          },
+          }
         );
         if (applied) {
           updated = true;
@@ -1174,7 +1227,8 @@
 
         const isEcho = this.isEchoWorkout(workout);
         const concentricIdentity = isEcho
-          ? this.getEchoPhaseIdentity(baseIdentity, "concentric", workout) || baseIdentity
+          ? this.getEchoPhaseIdentity(baseIdentity, "concentric", workout) ||
+            baseIdentity
           : baseIdentity;
 
         const peakKg = this.calculateTotalLoadPeakKg(workout);
@@ -1182,7 +1236,11 @@
 
         if (isEcho) {
           const analysis = this.ensurePhaseAnalysis(workout);
-          const eccIdentity = this.getEchoPhaseIdentity(baseIdentity, "eccentric", workout);
+          const eccIdentity = this.getEchoPhaseIdentity(
+            baseIdentity,
+            "eccentric",
+            workout
+          );
           const eccPeakKg = analysis ? Number(analysis.maxEccentricKg) : NaN;
           updateRecord(eccIdentity, eccPeakKg, isoTimestamp);
         }
@@ -1248,14 +1306,14 @@
             `Loaded ${records.length} personal record${
               records.length === 1 ? "" : "s"
             } from Dropbox`,
-            "success",
+            "success"
           );
         }
       } catch (error) {
         if (!options.silent) {
           this.addLogEntry(
             `Failed to load personal records from Dropbox: ${error.message}`,
-            "error",
+            "error"
           );
         }
       }
@@ -1303,7 +1361,7 @@
         if (!silent) {
           this.addLogEntry(
             `Failed to sync personal records: ${error.message}`,
-            "error",
+            "error"
           );
         }
       } finally {
@@ -1318,10 +1376,359 @@
         return;
       }
 
-      this.syncPersonalRecordsToDropbox({ reason, silent: true }).catch(() => {});
+      this.syncPersonalRecordsToDropbox({ reason, silent: true }).catch(
+        () => {}
+      );
+    },
+
+    getHistoryFilterOptions(history = this.workoutHistory) {
+      const list = Array.isArray(history) ? history : [];
+      const options = new Map();
+
+      for (const workout of list) {
+        const identity = this.getWorkoutIdentityInfo(workout);
+        if (!identity || !identity.key) {
+          continue;
+        }
+        const existing = options.get(identity.key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          options.set(identity.key, {
+            key: identity.key,
+            label: identity.label || "Unnamed Exercise",
+            count: 1,
+          });
+        }
+      }
+
+      return Array.from(options.values()).sort((a, b) =>
+        a.label.localeCompare(b.label)
+      );
+    },
+
+    getActiveHistoryFilterKey(history = this.workoutHistory) {
+      const normalized =
+        typeof this.historyFilterKey === "string" &&
+        this.historyFilterKey.trim().length > 0
+          ? this.historyFilterKey.trim()
+          : "all";
+
+      if (normalized === "all") {
+        return "all";
+      }
+
+      const options = this.getHistoryFilterOptions(history);
+      const hasOption = options.some((option) => option.key === normalized);
+      if (!hasOption) {
+        this.historyFilterKey = "all";
+        return "all";
+      }
+
+      return normalized;
+    },
+
+    getFilteredHistoryEntries(history = this.workoutHistory) {
+      const list = Array.isArray(history) ? history : [];
+      const activeKey = this.getActiveHistoryFilterKey(list);
+
+      if (activeKey === "all") {
+        return list.map((workout, index) => ({ workout, index }));
+      }
+
+      return list
+        .map((workout, index) => ({ workout, index }))
+        .filter(({ workout }) => {
+          const identity = this.getWorkoutIdentityInfo(workout);
+          return identity && identity.key === activeKey;
+        });
+    },
+
+    setHistoryFilter(key) {
+      const normalized =
+        typeof key === "string" && key.trim().length > 0 ? key.trim() : "all";
+      const options = this.getHistoryFilterOptions();
+      const isValid = options.some((option) => option.key === normalized);
+      const targetKey = normalized === "all" || !isValid ? "all" : normalized;
+
+      if (targetKey === this.historyFilterKey) {
+        return;
+      }
+
+      this.historyFilterKey = targetKey;
+      this.historyPage = 1;
+      this.selectedHistoryKey = null;
+      this.selectedHistoryIndex = null;
+      this.updateHistoryDisplay();
+    },
+
+    updateHistoryDisplay() {
+      const historyList = document.getElementById("historyList");
+      if (!historyList) return;
+
+      const history = Array.isArray(this.workoutHistory)
+        ? this.workoutHistory
+        : [];
+      const filterOptions = this.getHistoryFilterOptions(history);
+      const filteredEntries = this.getFilteredHistoryEntries(history);
+      const pageSize = this.getHistoryPageSize();
+      const totalItems = filteredEntries.length;
+      const totalPages = totalItems > 0 ? Math.ceil(totalItems / pageSize) : 0;
+
+      if (totalItems === 0) {
+        this.historyPage = 1;
+        historyList.innerHTML = `
+          <div style="color: #6c757d; font-size: 0.9em; text-align: center; padding: 20px;">
+            No workouts completed yet
+          </div>
+        `;
+        this.selectedHistoryKey = null;
+        this.selectedHistoryIndex = null;
+        this.updateHistoryPaginationControls({
+          totalPages: 0,
+          filterOptions,
+          totalHistoryCount: history.length,
+        });
+        this.updateExportButtonLabel();
+        return;
+      }
+
+      const maxPages = Math.max(1, totalPages);
+      if (this.historyPage > maxPages) {
+        this.historyPage = maxPages;
+      }
+      if (this.historyPage < 1) {
+        this.historyPage = 1;
+      }
+
+      const startIndex = (this.historyPage - 1) * pageSize;
+      const endIndex = Math.min(startIndex + pageSize, totalItems);
+      const pageItems = filteredEntries.slice(startIndex, endIndex);
+
+      let matchedSelection = false;
+
+      historyList.innerHTML = pageItems
+        .map(({ workout, index }) => {
+          const weightStr =
+            workout.weightKg > 0
+              ? `${this.formatWeightWithUnit(workout.weightKg)}`
+              : "Adaptive";
+          const hasTimingData = workout.startTime && workout.endTime;
+          const peakKg = this.calculateTotalLoadPeakKg(workout);
+          const peakText =
+            peakKg > 0 ? ` • Peak ${this.formatWeightWithUnit(peakKg)}` : "";
+          const hasMovementData =
+            workout.movementData && workout.movementData.length > 0;
+          const dataPointsText = hasMovementData
+            ? ` • ${workout.movementData.length} data points`
+            : "";
+
+          const key = this.getWorkoutHistoryKey(workout);
+          const isSelected =
+            (this.selectedHistoryKey !== null &&
+              key === this.selectedHistoryKey) ||
+            (this.selectedHistoryKey === null &&
+              this.selectedHistoryIndex === index);
+
+          if (isSelected) {
+            matchedSelection = true;
+            this.selectedHistoryIndex = index;
+          }
+
+          const buttonLabel = isSelected ? "📊 Viewing" : "📊 View Graph";
+          const buttonClass = isSelected
+            ? "view-graph-btn active"
+            : "view-graph-btn";
+          const viewButtonHtml = hasTimingData
+            ? `<button type="button" class="${buttonClass}" onclick="app.viewWorkoutOnGraph(${index})" title="View this workout on the graph">${buttonLabel}</button>`
+            : "";
+          const deleteButtonHtml = `<button type="button" class="delete-history-btn" onclick="app.requestDeleteWorkout(${index})" title="Delete this workout from history" aria-label="Delete this workout from history">🗑 Delete</button>`;
+          const actionsHtml = [viewButtonHtml, deleteButtonHtml]
+            .filter((html) => typeof html === "string" && html.length > 0)
+            .join("");
+          const actionsBlock = actionsHtml
+            ? `<div class="history-item-actions">${actionsHtml}</div>`
+            : "";
+
+          return `
+    <div class="history-item${isSelected ? " selected" : ""}">
+      <div class="history-item-title">
+        ${workout.setName ? `${workout.setName}` : "Unnamed Set"}
+        ${workout.mode ? ` — ${workout.mode}` : ""}
+        ${
+          workout.setNumber && workout.setTotal
+            ? ` (Set ${workout.setNumber}/${workout.setTotal})`
+            : ""
+        }
+      </div>
+      <div class="history-item-details">
+        ${weightStr} • ${workout.reps} reps${peakText}${dataPointsText}
+      </div>
+      ${actionsBlock}
+    </div>`;
+        })
+        .join("");
+
+      if (
+        (this.selectedHistoryKey !== null ||
+          this.selectedHistoryIndex !== null) &&
+        !matchedSelection
+      ) {
+        this.selectedHistoryKey = null;
+        this.selectedHistoryIndex = null;
+      }
+
+      this.updateHistoryPaginationControls({
+        totalPages: maxPages,
+        filterOptions,
+        totalHistoryCount: history.length,
+      });
+      this.updateExportButtonLabel();
+    },
+
+    updateHistoryPaginationControls({
+      totalPages,
+      filterOptions = [],
+      totalHistoryCount = 0,
+    }) {
+      const paginationEl = document.getElementById("historyPagination");
+      if (!paginationEl) {
+        return;
+      }
+
+      const hasHistory =
+        Number.isFinite(totalHistoryCount) && totalHistoryCount > 0;
+      if (!hasHistory) {
+        paginationEl.style.display = "none";
+        paginationEl.innerHTML = "";
+        return;
+      }
+
+      const safePages =
+        Number.isFinite(totalPages) && totalPages > 0 ? totalPages : 1;
+      const prevDisabledAttrs =
+        this.historyPage <= 1 ? 'disabled aria-disabled="true"' : "";
+      const nextDisabledAttrs =
+        this.historyPage >= safePages ? 'disabled aria-disabled="true"' : "";
+      const activeKey = this.getActiveHistoryFilterKey();
+      const allLabel = Number.isFinite(totalHistoryCount)
+        ? `All exercises (${totalHistoryCount})`
+        : "All exercises";
+
+      const filterOptionsHtml = [
+        `<option value="all">${escapeHtml(allLabel)}</option>`,
+        ...filterOptions.map(
+          (option) =>
+            `<option value="${escapeHtml(option.key)}">${escapeHtml(
+              `${option.label} (${option.count})`
+            )}</option>`
+        ),
+      ].join("");
+
+      paginationEl.style.display = "flex";
+      paginationEl.innerHTML = `
+        <button type="button" class="history-page-btn secondary" onclick="app.changeHistoryPage(-1)" ${prevDisabledAttrs} aria-label="Previous page">Prev</button>
+        <div class="history-pagination__center">
+          <label class="history-filter" for="historyExerciseFilter">
+            <select id="historyExerciseFilter" class="history-filter__select" aria-label="Filter workout history by exercise">
+              ${filterOptionsHtml}
+            </select>
+          </label>
+          <span class="history-pagination__label">Page ${this.historyPage} of ${safePages}</span>
+        </div>
+        <button type="button" class="history-page-btn secondary" onclick="app.changeHistoryPage(1)" ${nextDisabledAttrs} aria-label="Next page">Next</button>
+      `;
+
+      const filterSelect = paginationEl.querySelector("#historyExerciseFilter");
+      if (filterSelect) {
+        filterSelect.value = activeKey;
+        filterSelect.addEventListener("change", (event) => {
+          this.setHistoryFilter(event.target.value);
+        });
+      }
+    },
+
+    getHistoryPageCount() {
+      const filteredEntries = this.getFilteredHistoryEntries();
+      if (filteredEntries.length === 0) {
+        return 0;
+      }
+      const pageSize = this.getHistoryPageSize();
+      return Math.ceil(filteredEntries.length / pageSize);
+    },
+
+    setHistoryPage(page) {
+      const totalPages = this.getHistoryPageCount();
+      if (totalPages === 0) {
+        const changed = this.historyPage !== 1;
+        this.historyPage = 1;
+        return changed;
+      }
+      const clamped = Math.min(Math.max(1, page), totalPages);
+      const changed = clamped !== this.historyPage;
+      this.historyPage = clamped;
+      return changed;
+    },
+
+    changeHistoryPage(delta) {
+      if (!Number.isFinite(delta) || delta === 0) {
+        return;
+      }
+      if (this.setHistoryPage(this.historyPage + delta)) {
+        this.updateHistoryDisplay();
+      }
+    },
+
+    getSelectedHistoryIndex() {
+      if (this.workoutHistory.length === 0) {
+        return -1;
+      }
+
+      if (
+        this.selectedHistoryIndex !== null &&
+        this.selectedHistoryIndex >= 0 &&
+        this.selectedHistoryIndex < this.workoutHistory.length
+      ) {
+        const candidate = this.workoutHistory[this.selectedHistoryIndex];
+        const candidateKey = this.getWorkoutHistoryKey(candidate);
+        if (
+          this.selectedHistoryKey === null ||
+          candidateKey === this.selectedHistoryKey
+        ) {
+          return this.selectedHistoryIndex;
+        }
+      }
+
+      if (this.selectedHistoryKey === null) {
+        return -1;
+      }
+
+      return this.workoutHistory.findIndex(
+        (workout) =>
+          this.getWorkoutHistoryKey(workout) === this.selectedHistoryKey
+      );
+    },
+
+    updateExportButtonLabel() {
+      const exportBtn = document.getElementById("exportChartButton");
+      if (!exportBtn) {
+        return;
+      }
+
+      const selectedIndex = this.getSelectedHistoryIndex();
+      const hasSelection = selectedIndex >= 0;
+      const hasHistorySelection =
+        hasSelection && this.selectedHistoryKey !== null;
+
+      exportBtn.textContent = hasSelection
+        ? "Export Workout CSV"
+        : "Export CSV";
+      exportBtn.title = hasSelection
+        ? "Export detailed movement data for the selected workout to Dropbox."
+        : "Export the current load history window as a CSV file.";
+      exportBtn.classList.toggle("export-selected", hasHistorySelection);
     },
   };
 
   global.VitruvianHistoryRecordsPrototype = HistoryRecordsPrototype;
 })(typeof window !== "undefined" ? window : globalThis);
-

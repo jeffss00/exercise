@@ -8,6 +8,7 @@ await Promise.all([
   import(new URL("../../workout-time/app-device.js", import.meta.url)),
   import(new URL("../../workout-time/app-workout.js", import.meta.url)),
   import(new URL("../../workout-time/app-plan-builder.js", import.meta.url)),
+  import(new URL("../../workout-time/plan-runner.js", import.meta.url)),
 ]);
 
 export function createClassList() {
@@ -475,6 +476,7 @@ export function setupVitruvianTestEnvironment(options = {}) {
     VitruvianDevice: globalThis.VitruvianDevice,
     DropboxManager: globalThis.DropboxManager,
     PlanRunnerPrototype: globalThis.PlanRunnerPrototype,
+    VitruvianPlanRunnerPrototype: globalThis.VitruvianPlanRunnerPrototype,
   };
 
   const window = createWindowStub();
@@ -520,8 +522,11 @@ export function setupVitruvianTestEnvironment(options = {}) {
   globalThis.DropboxManager = dropboxStubClass;
 
   const planRunnerPrototype = createPlanRunnerPrototype();
+  // Use the mock for both legacy and new name to ensure tests use the no-op version
   window.PlanRunnerPrototype = planRunnerPrototype;
+  window.VitruvianPlanRunnerPrototype = planRunnerPrototype;
   globalThis.PlanRunnerPrototype = planRunnerPrototype;
+  globalThis.VitruvianPlanRunnerPrototype = planRunnerPrototype;
 
   return {
     window,
@@ -575,6 +580,13 @@ export function setupVitruvianTestEnvironment(options = {}) {
         delete globalThis.PlanRunnerPrototype;
       } else {
         globalThis.PlanRunnerPrototype = previous.PlanRunnerPrototype;
+      }
+
+      if (previous.VitruvianPlanRunnerPrototype === undefined) {
+        delete globalThis.VitruvianPlanRunnerPrototype;
+      } else {
+        globalThis.VitruvianPlanRunnerPrototype =
+          previous.VitruvianPlanRunnerPrototype;
       }
     },
   };

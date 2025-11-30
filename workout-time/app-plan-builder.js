@@ -361,227 +361,6 @@
     this.renderPlanUI();
   },
 
-  buildPlanTimeline(items = this.planItems) {
-    return window.PlanRunnerPrototype.buildPlanTimeline.call(this, items);
-  },
-
-  describePlanItem(item) {
-    return window.PlanRunnerPrototype.describePlanItem.call(this, item);
-  },
-
-  formatDuration(ms) {
-    return window.PlanRunnerPrototype.formatDuration.call(this, ms);
-  },
-
-  getPlanElapsedMs() {
-    return window.PlanRunnerPrototype.getPlanElapsedMs.call(this);
-  },
-
-  startPlanElapsedTicker() {
-    return window.PlanRunnerPrototype.startPlanElapsedTicker.call(this);
-  },
-
-  stopPlanElapsedTicker() {
-    return window.PlanRunnerPrototype.stopPlanElapsedTicker.call(this);
-  },
-
-  updatePlanElapsedDisplay() {
-    return window.PlanRunnerPrototype.updatePlanElapsedDisplay.call(this);
-  },
-
-  updatePlanControlsState() {
-    return window.PlanRunnerPrototype.updatePlanControlsState.call(this);
-  },
-
-  togglePlanPause() {
-    return window.PlanRunnerPrototype.togglePlanPause.call(this);
-  },
-
-  pausePlan() {
-    return window.PlanRunnerPrototype.pausePlan.call(this);
-  },
-
-  resumePlan(options = {}) {
-    return window.PlanRunnerPrototype.resumePlan.call(this, options);
-  },
-
-  async skipPlanForward() {
-    return window.PlanRunnerPrototype.skipPlanForward.call(this);
-  },
-
-  async rewindPlan() {
-    return window.PlanRunnerPrototype.rewindPlan.call(this);
-  },
-
-  async navigatePlan(delta) {
-    return window.PlanRunnerPrototype.navigatePlan.call(this, delta);
-  },
-
-  _applyPlanNavigationTarget() {
-    return window.PlanRunnerPrototype._applyPlanNavigationTarget.call(this);
-  },
-
-  trackPlanPauseMovement(sample) {
-    return window.PlanRunnerPrototype.trackPlanPauseMovement.call(this, sample);
-  },
-
-  resetPlanToDefaults() {
-    this.planItems = [
-      {
-        ...this.makeExerciseRow(),
-        name: "Back Squat",
-        mode: ProgramMode.OLD_SCHOOL,
-        perCableKg: 15,
-        reps: 8,
-        sets: 3,
-        restSec: 90,
-        stopAtTop: true,
-      },
-      {
-        ...this.makeEchoRow(),
-        name: "Echo Finishers",
-        level: EchoLevel.HARDER,
-        eccentricPct: 120,
-        targetReps: 2,
-        sets: 2,
-        restSec: 60,
-      },
-    ];
-    this.renderPlanUI();
-  },
-
-  removePlanItem(index) {
-    this.planItems.splice(index, 1);
-    this.renderPlanUI();
-  },
-
-  movePlanItem(index, delta) {
-    const j = index + delta;
-    if (j < 0 || j >= this.planItems.length) return;
-    const [row] = this.planItems.splice(index, 1);
-    this.planItems.splice(j, 0, row);
-    this.renderPlanUI();
-  },
-
-  updatePlanField(index, key, value) {
-    const it = this.planItems[index];
-    if (!it) return;
-    it[key] = value;
-    // If user toggled stopAtTop on an item, nothing live to do yet; applied when running that item.
-  },
-
-  updatePlanPerCableDisplay(index, displayVal) {
-    const kg = this.convertDisplayToKg(parseFloat(displayVal));
-    if (isNaN(kg)) return;
-    this.planItems[index].perCableKg = Math.max(0, kg);
-  },
-
-  updatePlanProgressionDisplay(index, displayVal) {
-    const kg = this.convertDisplayToKg(parseFloat(displayVal));
-    if (isNaN(kg)) return;
-    this.planItems[index].progressionKg = Math.max(-3, Math.min(3, kg));
-  },
-
-  handlePlanUnitPreferenceChange() {
-    if (!Array.isArray(this.planItems) || this.planItems.length === 0) {
-      return;
-    }
-
-    const planName = this._loadedPlanName;
-    const changed = this.ensurePlanItemsRepresentUnit(
-      this.planItems,
-      this.weightUnit
-    );
-
-    if (!changed) {
-      return;
-    }
-
-    if (planName) {
-      this.savePlanLocally(planName, this.planItems);
-      if (this.dropboxManager?.isConnected) {
-        this.syncPlanToDropbox(planName, this.planItems, {
-          silent: true,
-          suppressError: true,
-        });
-      }
-      const friendly = this.getFriendlyUnitLabel();
-      this.addLogEntry(
-        `Plan "${planName}" converted to ${friendly} to match your preference.`,
-        "info"
-      );
-    }
-  },
-
-  startPlan() {
-    return window.PlanRunnerPrototype.startPlan.call(this);
-  },
-
-  // Run the currently selected plan block (exercise or echo)
-  // Uses the visible UI and calls startProgram()/startEcho() just like pressing the buttons.
-  async _runCurrentPlanBlock() {
-    return window.PlanRunnerPrototype._runCurrentPlanBlock.call(this);
-  },
-
-  // Decide next step after a block finishes: next set of same item, or next item.
-  // Schedules rest and then calls _runCurrentPlanBlock() again.
-  _planAdvance(completion) {
-    return window.PlanRunnerPrototype._planAdvance.call(this, completion);
-  },
-
-  // Show a ring countdown, update “up next”, wire Skip/+30s, then call onDone()
-  _beginRest(
-    totalSec,
-    onDone,
-    labelText = "Next set",
-    nextHtml = "",
-    nextItemOrName = null
-  ) {
-    if (Number(totalSec) > 0) {
-      this.playRestStartChime();
-    }
-
-    return window.PlanRunnerPrototype._beginRest.call(
-      this,
-      totalSec,
-      onDone,
-      labelText,
-      nextHtml,
-      nextItemOrName
-    );
-  },
-
-  _startRestTimer(state) {
-    return window.PlanRunnerPrototype._startRestTimer.call(this, state);
-  },
-
-  _stopRestTimer(state) {
-    return window.PlanRunnerPrototype._stopRestTimer.call(this, state);
-  },
-
-  _tickRest(state, options = {}) {
-    return window.PlanRunnerPrototype._tickRest.call(this, state, options);
-  },
-
-  _updateRestUI(state, options = {}) {
-    return window.PlanRunnerPrototype._updateRestUI.call(this, state, options);
-  },
-
-  _pauseRestCountdown() {
-    return window.PlanRunnerPrototype._pauseRestCountdown.call(this);
-  },
-
-  _resumeRestCountdown() {
-    return window.PlanRunnerPrototype._resumeRestCountdown.call(this);
-  },
-
-  _clearRestState(options = {}) {
-    return window.PlanRunnerPrototype._clearRestState.call(this, options);
-  },
-
-  _planFinish(options = {}) {
-    return window.PlanRunnerPrototype._planFinish.call(this, options);
-  },
 
   /* =========================
      PLAN — PERSISTENCE
@@ -769,6 +548,133 @@
     }
 
     return mutated;
+  },
+
+  makeExerciseRow() {
+    return {
+      type: "exercise",
+      name: "Untitled Exercise",
+      mode: ProgramMode.OLD_SCHOOL,
+      perCableKg: 10,
+      reps: 10,
+      sets: 3,
+      restSec: 60,
+      cables: 2,
+      justLift: false,
+      stopAtTop: false,
+      progressionKg: 0,
+      intensity: "none",
+    };
+  },
+
+  makeEchoRow() {
+    return {
+      type: "echo",
+      name: "Echo Block",
+      level: EchoLevel.HARD,
+      eccentricPct: 100,
+      targetReps: 2,
+      sets: 3,
+      restSec: 60,
+      justLift: false,
+      stopAtTop: false,
+    };
+  },
+
+  _applyItemToUI(item) {
+    if (!item) {
+      return;
+    }
+
+    this.stopAtTop = !!item.stopAtTop;
+
+    const stopAtTopCheckbox = document.getElementById("stopAtTopCheckbox");
+    if (stopAtTopCheckbox) {
+      stopAtTopCheckbox.checked = this.stopAtTop;
+    }
+
+    if (item.type === "exercise") {
+      this.setMode(item.mode || ProgramMode.OLD_SCHOOL);
+      const weightInput = document.getElementById("weight");
+      if (weightInput) {
+        weightInput.value = this.formatWeightValue(
+          Number(item.perCableKg) || 0,
+          this.getWeightInputDecimals()
+        );
+        // Trigger change to update internal state
+        const event = new Event("change", { bubbles: true });
+        weightInput.dispatchEvent(event);
+      }
+      const repsInput = document.getElementById("reps");
+      if (repsInput) {
+        repsInput.value = Number(item.reps) || 0;
+      }
+      const justLiftCheckbox = document.getElementById("justLiftCheckbox");
+      if (justLiftCheckbox) {
+        justLiftCheckbox.checked = !!item.justLift;
+        this.toggleJustLiftMode();
+      }
+      const progressionInput = document.getElementById("progression");
+      if (progressionInput) {
+        const val = Number(item.progressionKg) || 0;
+        progressionInput.value = this.formatWeightValue(
+          val,
+          this.getProgressionInputDecimals()
+        );
+      }
+    } else {
+      // echo
+      const levelSelect = document.getElementById("echoLevel");
+      if (levelSelect) {
+        levelSelect.value = item.level ?? EchoLevel.HARD;
+      }
+      const eccentricInput = document.getElementById("eccentric");
+      if (eccentricInput) {
+        eccentricInput.value = item.eccentricPct ?? 100;
+      }
+      const targetRepsInput = document.getElementById("targetReps");
+      if (targetRepsInput) {
+        targetRepsInput.value = item.targetReps ?? 0;
+      }
+      const echoJustLiftCheckbox = document.getElementById(
+        "echoJustLiftCheckbox"
+      );
+      if (echoJustLiftCheckbox) {
+        echoJustLiftCheckbox.checked = !!item.justLift;
+        this.toggleEchoJustLiftMode();
+      }
+    }
+  },
+
+  handlePlanUnitPreferenceChange() {
+    if (!Array.isArray(this.planItems) || this.planItems.length === 0) {
+      return;
+    }
+
+    const planName = this._loadedPlanName;
+    const changed = this.ensurePlanItemsRepresentUnit(
+      this.planItems,
+      this.weightUnit
+    );
+
+    if (!changed) {
+      return;
+    }
+
+    if (planName) {
+      this.savePlanLocally(planName, this.planItems);
+      if (this.dropboxManager?.isConnected) {
+        this.syncPlanToDropbox(planName, this.planItems, {
+          silent: true,
+          suppressError: true,
+        });
+      }
+      const friendly = this.getFriendlyUnitLabel();
+      this.addLogEntry(
+        `Plan "${planName}" converted to ${friendly} to match your preference.`,
+        "info"
+      );
+    }
   },
 
   savePlanLocally(name, items) {

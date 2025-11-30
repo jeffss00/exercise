@@ -1,10 +1,12 @@
 // plan-runner.js - Plan management mixin for VitruvianApp
-// Extracted to keep workout-time/app.js more focused on core UI wiring.
 (function (global) {
   const PlanRunnerPrototype = {
     startPlan: function startPlan() {
       if (!this.device || !this.device.isConnected) {
-        this.addLogEntry("⚠️ Please connect your Vitruvian device before starting a plan.", "error");
+        this.addLogEntry(
+          "⚠️ Please connect your Vitruvian device before starting a plan.",
+          "error"
+        );
         alert("Please connect your Vitruvian device before starting a plan.");
         return;
       }
@@ -59,8 +61,10 @@
       }
 
       this.addLogEntry(
-        `Starting plan with ${timeline.length} set${timeline.length === 1 ? "" : "s"}.`,
-        "success",
+        `Starting plan with ${timeline.length} set${
+          timeline.length === 1 ? "" : "s"
+        }.`,
+        "success"
       );
 
       this._runCurrentPlanBlock();
@@ -71,7 +75,10 @@
         return;
       }
 
-      if (!Array.isArray(this.planTimeline) || this.planTimelineIndex >= this.planTimeline.length) {
+      if (
+        !Array.isArray(this.planTimeline) ||
+        this.planTimelineIndex >= this.planTimeline.length
+      ) {
         this._planFinish();
         return;
       }
@@ -80,7 +87,10 @@
       const item = entry ? this.planItems[entry.itemIndex] : null;
 
       // Per-entry overrides (intensity microsets)
-      const viewItem = entry && item && entry.overrides ? { ...item, ...entry.overrides } : item;
+      const viewItem =
+        entry && item && entry.overrides
+          ? { ...item, ...entry.overrides }
+          : item;
 
       if (!entry || !item) {
         this.addLogEntry("Plan item missing — skipping.", "error");
@@ -100,16 +110,19 @@
         `Set ${this.planTimelineIndex + 1}/${this.planTimeline.length}: ${
           item.name || `Untitled ${label}`
         } • set ${entry.set}/${totalSets}`,
-        "info",
+        "info"
       );
 
       this._activePlanEntry = {
         itemIndex: entry.itemIndex,
         set: entry.set,
         totalSets,
-        restSec: Math.max(0, Number(entry?.restSecOverride ?? item.restSec) || 0),
+        restSec: Math.max(
+          0,
+          Number(entry?.restSecOverride ?? item.restSec) || 0
+        ),
         type: item.type || "exercise",
-        name: item.name || ""
+        name: item.name || "",
       };
       this._planSetInProgress = true;
 
@@ -129,7 +142,10 @@
 
         this.stopAtTop = prevStopAtTop;
       } catch (error) {
-        this.addLogEntry(`Failed to start plan block: ${error.message}`, "error");
+        this.addLogEntry(
+          `Failed to start plan block: ${error.message}`,
+          "error"
+        );
         this._planSetInProgress = false;
         this._activePlanEntry = null;
         this._planFinish();
@@ -145,27 +161,38 @@
 
       const { reason = null, completedEntry = null } = completion || {};
 
-      if (this._planNavigationTargetIndex !== null && this._planNavigationTargetIndex !== undefined) {
+      if (
+        this._planNavigationTargetIndex !== null &&
+        this._planNavigationTargetIndex !== undefined
+      ) {
         this._applyPlanNavigationTarget();
         return;
       }
 
       this.planTimelineIndex += 1;
 
-      if (!Array.isArray(this.planTimeline) || this.planTimelineIndex >= this.planTimeline.length) {
+      if (
+        !Array.isArray(this.planTimeline) ||
+        this.planTimelineIndex >= this.planTimeline.length
+      ) {
         this._planFinish();
         return;
       }
 
       const upcomingEntry = this.planTimeline[this.planTimelineIndex];
-      const upcomingItem = upcomingEntry ? this.planItems[upcomingEntry.itemIndex] : null;
+      const upcomingItem = upcomingEntry
+        ? this.planItems[upcomingEntry.itemIndex]
+        : null;
       const viewUpcoming =
         upcomingEntry && upcomingItem && upcomingEntry.overrides
           ? { ...upcomingItem, ...upcomingEntry.overrides }
           : upcomingItem;
 
       if (upcomingEntry && viewUpcoming) {
-        this.planCursor = { index: upcomingEntry.itemIndex, set: upcomingEntry.set };
+        this.planCursor = {
+          index: upcomingEntry.itemIndex,
+          set: upcomingEntry.set,
+        };
         this._applyItemToUI?.(viewUpcoming);
       }
 
@@ -175,21 +202,29 @@
       const lastEntry =
         completedEntry && Number.isFinite(completedEntry.restSec)
           ? completedEntry
-          : this._activePlanEntry && Number.isFinite(this._activePlanEntry.restSec)
-            ? this._activePlanEntry
-            : null;
+          : this._activePlanEntry &&
+            Number.isFinite(this._activePlanEntry.restSec)
+          ? this._activePlanEntry
+          : null;
 
       const restSource =
         lastEntry && Number.isFinite(lastEntry.restSec)
           ? lastEntry
           : upcomingItem && Number.isFinite(upcomingItem.restSec)
-            ? { restSec: upcomingItem.restSec, name: upcomingItem.name, type: upcomingItem.type }
-            : null;
+          ? {
+              restSec: upcomingItem.restSec,
+              name: upcomingItem.name,
+              type: upcomingItem.type,
+            }
+          : null;
 
       const restSec = Math.max(0, Number(restSource?.restSec) || 0);
       const nextLabel =
-        viewUpcoming?.name || (viewUpcoming?.type === "exercise" ? "Exercise" : "Echo Mode");
-      const nextSummary = viewUpcoming ? this.describePlanItem(viewUpcoming) : "";
+        viewUpcoming?.name ||
+        (viewUpcoming?.type === "exercise" ? "Exercise" : "Echo Mode");
+      const nextSummary = viewUpcoming
+        ? this.describePlanItem(viewUpcoming)
+        : "";
 
       this.ensureFullscreenPreference?.();
 
@@ -211,7 +246,13 @@
 
       if (restSec > 0 && upcomingItem) {
         this.addLogEntry(`Rest ${restSec}s → next: ${nextLabel}`, "info");
-        this._beginRest(restSec, runNext, `Next: ${nextLabel}`, nextSummary, upcomingItem);
+        this._beginRest(
+          restSec,
+          runNext,
+          `Next: ${nextLabel}`,
+          nextSummary,
+          upcomingItem
+        );
       } else {
         runNext();
       }
@@ -220,7 +261,13 @@
       this.updatePlanControlsState();
     },
 
-    _beginRest: function _beginRest(totalSec, onDone, labelText = "Next set", nextHtml = "", nextItemOrName = null) {
+    _beginRest: function _beginRest(
+      totalSec,
+      onDone,
+      labelText = "Next set",
+      nextHtml = "",
+      nextItemOrName = null
+    ) {
       const circle = document.getElementById("weightAdjusterCircle");
       const progress = document.getElementById("restCountdownProgress");
       const timeText = document.getElementById("restCountdownTime");
@@ -244,7 +291,10 @@
 
       if (!circle || !progress || !timeText || !restButton) {
         const ms = Math.max(0, (totalSec | 0) * 1000);
-        this.addLogEntry(`(No rest countdown available) Rest ${totalSec}s…`, "info");
+        this.addLogEntry(
+          `(No rest countdown available) Rest ${totalSec}s…`,
+          "info"
+        );
         window.setTimeout(() => finishLater(), ms);
         return;
       }
@@ -441,7 +491,9 @@
       }
 
       if (hintEl) {
-        hintEl.textContent = this.planPaused ? "Plan paused" : "Tap anywhere to add +30s";
+        hintEl.textContent = this.planPaused
+          ? "Plan paused"
+          : "Tap anywhere to add +30s";
       }
 
       if (restButton) {
@@ -453,7 +505,7 @@
           : "Tap anywhere on the circle to add 30 seconds.";
         restButton.setAttribute(
           "aria-label",
-          `${baseLabel}. ${remaining}s remaining. ${action}`,
+          `${baseLabel}. ${remaining}s remaining. ${action}`
         );
       }
 
@@ -492,7 +544,10 @@
         const radius = Number(progress.getAttribute("r") || 54);
         const circumference = 2 * Math.PI * radius;
         const total = Math.max(1, state.totalSec);
-        const ratio = Math.min(1, Math.max(0, (total - state.remainingSec) / total));
+        const ratio = Math.min(
+          1,
+          Math.max(0, (total - state.remainingSec) / total)
+        );
         const dashOffset = circumference * (1 - ratio);
         const dash = circumference.toFixed(3);
         progress.setAttribute("stroke-dasharray", `${dash} ${dash}`);
@@ -530,7 +585,7 @@
       if (state.restButton) {
         state.restButton.setAttribute(
           "aria-label",
-          `Rest paused. ${state.remainingSec}s remaining. Resume the plan to continue.`,
+          `Rest paused. ${state.remainingSec}s remaining. Resume the plan to continue.`
         );
       }
     },
@@ -577,7 +632,10 @@
         }
         state.restButton.disabled = false;
         state.restButton.tabIndex = -1;
-        if (state.previousAriaLabel === null || state.previousAriaLabel === undefined) {
+        if (
+          state.previousAriaLabel === null ||
+          state.previousAriaLabel === undefined
+        ) {
           state.restButton.removeAttribute("aria-label");
         } else {
           state.restButton.setAttribute("aria-label", state.previousAriaLabel);
@@ -610,7 +668,7 @@
         state.summaryEl.classList.remove("is-visible");
         state.summaryEl.innerHTML = "";
       }
-	const nextSetBanner = document.getElementById("nextSetBanner");
+      const nextSetBanner = document.getElementById("nextSetBanner");
       if (nextSetBanner) {
         nextSetBanner.textContent = "";
         nextSetBanner.classList.add("hidden");
@@ -628,8 +686,14 @@
       if (state.progress) {
         const radius = Number(state.progress.getAttribute("r") || 54);
         const circumference = 2 * Math.PI * radius;
-        state.progress.setAttribute("stroke-dasharray", circumference.toFixed(3));
-        state.progress.setAttribute("stroke-dashoffset", circumference.toFixed(3));
+        state.progress.setAttribute(
+          "stroke-dasharray",
+          circumference.toFixed(3)
+        );
+        state.progress.setAttribute(
+          "stroke-dashoffset",
+          circumference.toFixed(3)
+        );
       }
 
       this._restState = null;
@@ -705,7 +769,10 @@
         inlineHud.textContent = "";
       }
 
-      if (this._planStopAtTopBase !== null && this._planStopAtTopBase !== undefined) {
+      if (
+        this._planStopAtTopBase !== null &&
+        this._planStopAtTopBase !== undefined
+      ) {
         this.stopAtTop = this._planStopAtTopBase;
         this._planStopAtTopBase = null;
       }
@@ -752,7 +819,7 @@
               set,
               microIndex: 1,
               restSecOverride: 0,
-              overrides: { justLift: true, progressionKg: 0, perCableKg: w80 }
+              overrides: { justLift: true, progressionKg: 0, perCableKg: w80 },
             });
             const w70 = Math.max(0, perCableKg * 0.7);
             timeline.push({
@@ -760,7 +827,7 @@
               set,
               microIndex: 2,
               restSecOverride: restSec,
-              overrides: { justLift: true, progressionKg: 0, perCableKg: w70 }
+              overrides: { justLift: true, progressionKg: 0, perCableKg: w70 },
             });
           } else if (intensity === "restpause") {
             // Last set: 15s rest → micro 1 (JL same load) → 15s rest → micro 2 (JL same load) → normal rest
@@ -770,14 +837,14 @@
               set,
               microIndex: 1,
               restSecOverride: 15,
-              overrides: { justLift: true, progressionKg: 0 }
+              overrides: { justLift: true, progressionKg: 0 },
             });
             timeline.push({
               itemIndex,
               set,
               microIndex: 2,
               restSecOverride: restSec,
-              overrides: { justLift: true, progressionKg: 0 }
+              overrides: { justLift: true, progressionKg: 0 },
             });
           } else if (intensity === "slownegatives") {
             // Same as rest-pause, but microsets are eccentric-only
@@ -787,14 +854,22 @@
               set,
               microIndex: 1,
               restSecOverride: 15,
-              overrides: { justLift: true, progressionKg: 0, mode: ProgramMode.ECCENTRIC_ONLY }
+              overrides: {
+                justLift: true,
+                progressionKg: 0,
+                mode: ProgramMode.ECCENTRIC_ONLY,
+              },
             });
             timeline.push({
               itemIndex,
               set,
               microIndex: 2,
               restSecOverride: restSec,
-              overrides: { justLift: true, progressionKg: 0, mode: ProgramMode.ECCENTRIC_ONLY }
+              overrides: {
+                justLift: true,
+                progressionKg: 0,
+                mode: ProgramMode.ECCENTRIC_ONLY,
+              },
             });
           } else {
             // Fallback – treat as no intensity
@@ -812,22 +887,30 @@
       const unit = this.getUnitLabel();
       if (item.type === "exercise") {
         const perCable = Number.isFinite(item.perCableKg)
-          ? this.convertKgToDisplay(item.perCableKg).toFixed(this.getWeightInputDecimals())
+          ? this.convertKgToDisplay(item.perCableKg).toFixed(
+              this.getWeightInputDecimals()
+            )
           : "-";
         const modeName = ProgramModeNames?.[item.mode] || "Program";
         const cables = Number.isFinite(item.cables) ? item.cables : 2;
         const reps = Number(item.reps);
-        const unlimited = Boolean(item.justLift) || !Number.isFinite(reps) || reps <= 0;
+        const unlimited =
+          Boolean(item.justLift) || !Number.isFinite(reps) || reps <= 0;
         const repsText = unlimited
           ? "Unlimited reps"
           : `${Math.max(0, reps)} reps`;
         return `${modeName} • ${perCable} ${unit}/cable × ${cables} • ${repsText}`;
       }
       const levelName = EchoLevelNames?.[item.level] || "Echo";
-      const eccentric = Number.isFinite(item.eccentricPct) ? item.eccentricPct : 100;
+      const eccentric = Number.isFinite(item.eccentricPct)
+        ? item.eccentricPct
+        : 100;
       const target = Number(item.targetReps);
-      const unlimited = Boolean(item.justLift) || !Number.isFinite(target) || target <= 0;
-      const repsText = unlimited ? "Unlimited reps" : `target ${Math.max(0, target)} reps`;
+      const unlimited =
+        Boolean(item.justLift) || !Number.isFinite(target) || target <= 0;
+      const repsText = unlimited
+        ? "Unlimited reps"
+        : `target ${Math.max(0, target)} reps`;
       return `${levelName} • ecc ${eccentric}% • ${repsText}`;
     },
 
@@ -837,9 +920,14 @@
       const minutes = Math.floor((totalSeconds % 3600) / 60);
       const seconds = totalSeconds % 60;
       if (hours > 0) {
-        return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        return `${hours}:${String(minutes).padStart(2, "0")}:${String(
+          seconds
+        ).padStart(2, "0")}`;
       }
-      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(
+        2,
+        "0"
+      )}`;
     },
 
     getPlanElapsedMs: function getPlanElapsedMs() {
@@ -890,11 +978,11 @@
       const pauseBtn = document.getElementById("planPauseBtn");
       const prevButtons = [
         document.getElementById("planPrevBtnMobile"),
-        document.getElementById("planPrevBtn")
+        document.getElementById("planPrevBtn"),
       ].filter(Boolean);
       const nextButtons = [
         document.getElementById("planNextBtnMobile"),
-        document.getElementById("planNextBtn")
+        document.getElementById("planNextBtn"),
       ].filter(Boolean);
 
       const active = !!this.planActive;
@@ -914,7 +1002,8 @@
         btn.setAttribute("aria-label", "Previous set");
       });
       const nextDisabled =
-        !active || this.planTimelineIndex >= Math.max(0, this.planTimeline.length - 1);
+        !active ||
+        this.planTimelineIndex >= Math.max(0, this.planTimeline.length - 1);
       nextButtons.forEach((btn) => {
         btn.disabled = nextDisabled;
         btn.setAttribute("aria-label", "Next set");
@@ -979,7 +1068,10 @@
       }
 
       if (options.auto) {
-        this.addLogEntry("Detected movement during pause — auto-resuming plan.", "info");
+        this.addLogEntry(
+          "Detected movement during pause — auto-resuming plan.",
+          "info"
+        );
       } else {
         this.addLogEntry("Plan resumed.", "success");
       }
@@ -1033,7 +1125,10 @@
             this._applyPlanNavigationTarget();
           }
         } catch (error) {
-          this.addLogEntry(`Unable to stop current set: ${error.message}`, "error");
+          this.addLogEntry(
+            `Unable to stop current set: ${error.message}`,
+            "error"
+          );
         }
         return true;
       }
@@ -1067,13 +1162,16 @@
       this.planTimelineIndex = Math.max(0, target);
       const entry = this.planTimeline[this.planTimelineIndex];
       const item = entry ? this.planItems[entry.itemIndex] : null;
-      const viewItem = entry && item && entry.overrides ? { ...item, ...entry.overrides } : item;
+      const viewItem =
+        entry && item && entry.overrides
+          ? { ...item, ...entry.overrides }
+          : item;
       if (entry && item) {
         this.planCursor = { index: entry.itemIndex, set: entry.set };
         this._applyItemToUI?.(viewItem);
         this.addLogEntry(
           `Navigated to ${item.name || "plan item"} • set ${entry.set}`,
-          "info",
+          "info"
         );
       }
 
@@ -1119,8 +1217,12 @@
       };
 
       if (this.planPauseLastSample) {
-        const deltaPosA = Math.abs(current.posA - this.planPauseLastSample.posA);
-        const deltaPosB = Math.abs(current.posB - this.planPauseLastSample.posB);
+        const deltaPosA = Math.abs(
+          current.posA - this.planPauseLastSample.posA
+        );
+        const deltaPosB = Math.abs(
+          current.posB - this.planPauseLastSample.posB
+        );
         const deltaLoad =
           Math.abs(current.loadA - this.planPauseLastSample.loadA) +
           Math.abs(current.loadB - this.planPauseLastSample.loadB);
@@ -1139,8 +1241,8 @@
       }
 
       this.planPauseLastSample = current;
-    }
+    },
   };
 
-  global.PlanRunnerPrototype = PlanRunnerPrototype;
-})(window);
+  global.VitruvianPlanRunnerPrototype = PlanRunnerPrototype;
+})(typeof window !== "undefined" ? window : globalThis);
