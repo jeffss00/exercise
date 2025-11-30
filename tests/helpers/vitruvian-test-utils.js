@@ -1,3 +1,15 @@
+await Promise.all([
+  import(new URL("../../workout-time/app-shared.js", import.meta.url)),
+  import(new URL("../../workout-time/app-plan-summary.js", import.meta.url)),
+  import(new URL("../../workout-time/app-dropbox.js", import.meta.url)),
+  import(new URL("../../workout-time/app-history-records.js", import.meta.url)),
+  import(new URL("../../workout-time/app-audio.js", import.meta.url)),
+  import(new URL("../../workout-time/app-ui.js", import.meta.url)),
+  import(new URL("../../workout-time/app-device.js", import.meta.url)),
+  import(new URL("../../workout-time/app-workout.js", import.meta.url)),
+  import(new URL("../../workout-time/app-plan-builder.js", import.meta.url)),
+]);
+
 export function createClassList() {
   return {
     add() {},
@@ -478,6 +490,23 @@ export function setupVitruvianTestEnvironment(options = {}) {
   globalThis.alert = window.alert;
   globalThis.confirm = window.confirm;
   globalThis.performance = { now: () => Date.now() };
+
+  const sharedKeys = [
+    "VitruvianAppShared",
+    "VitruvianPlanSummaryPrototype",
+    "VitruvianDropboxPrototype",
+    "VitruvianHistoryRecordsPrototype",
+    "VitruvianAudioPrototype",
+    "VitruvianUiPrototype",
+    "VitruvianDevicePrototype",
+    "VitruvianWorkoutPrototype",
+    "VitruvianPlanBuilderPrototype",
+  ];
+  sharedKeys.forEach((key) => {
+    if (globalThis[key] && !window[key]) {
+      window[key] = globalThis[key];
+    }
+  });
 
   const dropboxStubClass =
     options.dropbox?.class ?? createDropboxManagerStub(options.dropbox ?? {});
