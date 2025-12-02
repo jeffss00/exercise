@@ -1481,6 +1481,12 @@ export const renderSetRow = (exerciseId, set, index) => {
     set.stopAtTop = false;
   }
   set.intensity = normalizeIntensity(set.intensity);
+  if (typeof set.resistanceBands !== 'boolean') {
+    set.resistanceBands = Boolean(set.resistanceBands);
+  }
+  if (set.bandWeight === undefined || set.bandWeight === null) {
+    set.bandWeight = '';
+  }
 
   const setCell = document.createElement('td');
   setCell.textContent = index + 1;
@@ -1605,6 +1611,50 @@ export const renderSetRow = (exerciseId, set, index) => {
   const weightWrapper = document.createElement('div');
   weightWrapper.appendChild(weightInput);
   weightCell.appendChild(weightWrapper);
+
+  const bandWeightWrapper = document.createElement('div');
+  bandWeightWrapper.className = 'band-weight-wrapper';
+  bandWeightWrapper.style.marginTop = '4px';
+  const bandWeightInput = document.createElement('input');
+  bandWeightInput.type = 'number';
+  bandWeightInput.min = '0';
+  bandWeightInput.max = '100';
+  bandWeightInput.step = '1';
+  bandWeightInput.placeholder = 'Band Wt';
+  bandWeightInput.style.fontSize = '0.9em';
+  bandWeightInput.value = set.bandWeight;
+  bandWeightInput.title = 'Band Weight (at top)';
+  
+  const applyBandWeightValue = () => {
+    const value = Number(bandWeightInput.value || 0);
+    if (value < 0) {
+      bandWeightInput.value = '0';
+      set.bandWeight = '0';
+    } else {
+      set.bandWeight = bandWeightInput.value;
+    }
+    return set.bandWeight;
+  };
+
+  bandWeightInput.addEventListener('input', () => {
+    applyBandWeightValue();
+  });
+  bandWeightInput.addEventListener('change', () => {
+    const finalValue = applyBandWeightValue();
+    let updated = false;
+    propagateSetValue(entry, index, (target) => {
+      if (target.bandWeight !== finalValue) {
+        target.bandWeight = finalValue;
+        updated = true;
+      }
+    });
+    persistState();
+    if (updated) {
+      triggerRender();
+    }
+  });
+  bandWeightWrapper.appendChild(bandWeightInput);
+  weightCell.appendChild(bandWeightWrapper);
   const echoNote = document.createElement('span');
   echoNote.className = 'muted';
   echoNote.textContent = 'Not used for Echo Mode';
@@ -1830,6 +1880,22 @@ export const renderSetRow = (exerciseId, set, index) => {
   stopAtTopNote.style.display = 'none';
   stopAtTopCell.append(stopAtTopWrapper, stopAtTopNote);
 
+  const resistanceBandsCell = document.createElement('td');
+  resistanceBandsCell.className = 'set-flag';
+  const resistanceBandsWrapper = document.createElement('div');
+  resistanceBandsWrapper.className = 'flag-control';
+  const resistanceBandsCheckbox = document.createElement('input');
+  resistanceBandsCheckbox.type = 'checkbox';
+  resistanceBandsCheckbox.checked = Boolean(set.resistanceBands);
+  resistanceBandsCheckbox.setAttribute('aria-label', 'Enable Resistance Bands');
+  resistanceBandsCheckbox.addEventListener('change', () => {
+    set.resistanceBands = resistanceBandsCheckbox.checked;
+    persistState();
+    updateWeightVisibility();
+  });
+  resistanceBandsWrapper.appendChild(resistanceBandsCheckbox);
+  resistanceBandsCell.appendChild(resistanceBandsWrapper);
+
   const updateWeightVisibility = () => {
     const isEcho = set.mode === 'ECHO';
     if (isEcho) {
@@ -1843,7 +1909,7 @@ export const renderSetRow = (exerciseId, set, index) => {
       if (!echoNote.parentElement) weightCell.appendChild(echoNote);
     } else {
       weightWrapper.style.display = '';
-       repProgressionWrapper.style.display = '';
+      repProgressionWrapper.style.display = '';
       updateProgressionInputs();
       if (echoWrapper.parentElement === modeCell) echoWrapper.remove();
       if (echoNote.parentElement === weightCell) echoNote.remove();
@@ -1851,6 +1917,12 @@ export const renderSetRow = (exerciseId, set, index) => {
       repProgressionInput.value = set.progression || '';
       progressionInput.value = set.overloadValue || '';
       progressionPercentInput.value = set.progressionPercent || '';
+      
+      if (set.resistanceBands) {
+        bandWeightWrapper.style.display = '';
+      } else {
+        bandWeightWrapper.style.display = 'none';
+      }
     }
   };
 
@@ -1873,9 +1945,18 @@ export const renderSetRow = (exerciseId, set, index) => {
     stopAtTopWrapper.style.display = isEcho ? 'none' : '';
     stopAtTopCheckbox.disabled = isEcho;
     stopAtTopNote.style.display = isEcho ? '' : 'none';
+    
+    resistanceBandsWrapper.style.display = isEcho ? 'none' : '';
+    resistanceBandsCheckbox.disabled = isEcho;
+
     if (isEcho && set.stopAtTop) {
       set.stopAtTop = false;
       stopAtTopCheckbox.checked = false;
+    }
+    if (isEcho && set.resistanceBands) {
+      set.resistanceBands = false;
+      resistanceBandsCheckbox.checked = false;
+      updateWeightVisibility();
     }
   };
 
@@ -1935,6 +2016,7 @@ export const renderSetRow = (exerciseId, set, index) => {
     restCell,
     justLiftCell,
     stopAtTopCell,
+    resistanceBandsCell,
     actionsCell
   );
   return tr;
@@ -3197,6 +3279,7 @@ const buildBuilderCard = (entry, displayIndex, options = {}) => {
     <th class="rest-col">Rest (sec)</th>
     <th>Just Lift</th>
     <th>Stop at Top</th>
+    <th>Bands</th>
     <th></th>
   </tr>`;
   table.appendChild(thead);

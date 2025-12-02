@@ -118,6 +118,42 @@ function buildProgramParams(params) {
   return frame;
 }
 
+// Build Regular mode control frame (28 bytes)
+function buildRegularCommand(params) {
+  const frame = new Uint8Array(28);
+  const buffer = frame.buffer;
+  const view = new DataView(buffer);
+
+  // Command ID at 0x00 (u32) = 0x4F (79 decimal)
+  view.setUint32(0x00, 0x0000004f, true);
+
+  // ROM Rep Count at 0x04 (u8)
+  frame[0x04] = 3; // Default to 3
+
+  // Rep Count at 0x05 (u8)
+  frame[0x05] = params.reps;
+
+  // Spotter at 0x06 (u16)
+  view.setUint16(0x06, params.spotter || 0, true);
+
+  // Concentric at 0x08 (f32)
+  view.setFloat32(0x08, params.concentric, true);
+
+  // Eccentric at 0x0C (f32)
+  view.setFloat32(0x0c, params.eccentric, true);
+
+  // Progression at 0x10 (f32)
+  view.setFloat32(0x10, params.progression || 0, true);
+
+  // Linear C1 (Band Weight) at 0x14 (f32)
+  view.setFloat32(0x14, params.linearC1 || 0, true);
+
+  // Square C2 at 0x18 (f32)
+  view.setFloat32(0x18, params.squareC2 || 0.0, true);
+
+  return frame;
+}
+
 // Build Echo mode control frame (32 bytes)
 function buildEchoControl(params) {
   const frame = new Uint8Array(32);

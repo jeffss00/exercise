@@ -108,7 +108,9 @@ export const createSet = () => ({
   restSec: '60',
   justLift: false,
   stopAtTop: false,
-  intensity: 'none'
+  intensity: 'none',
+  resistanceBands: false,
+  bandWeight: ''
 });
 
 export const getBuilderSnapshot = () => ({
@@ -142,7 +144,9 @@ export const getBuilderSnapshot = () => ({
           Boolean(set.justLift),
           Boolean(set.stopAtTop),
           set.overloadValue ?? '',
-          set.intensity ?? 'none'
+          set.intensity ?? 'none',
+          Boolean(set.resistanceBands),
+          set.bandWeight ?? ''
         ])
       };
     })
@@ -207,7 +211,9 @@ export const applyBuilderSnapshot = (snapshot) => {
           Boolean(set.justLift),
           Boolean(set.stopAtTop),
           set.overloadValue ?? '',
-          set.intensity ?? 'none'
+          set.intensity ?? 'none',
+          Boolean(set.resistanceBands),
+          set.bandWeight ?? ''
         ])
       });
     }
@@ -224,6 +230,8 @@ export const applyBuilderSnapshot = (snapshot) => {
       const justLiftIndex = legacySet ? 8 : 10;
       const stopAtTopIndex = legacySet ? 9 : 11;
       const intensityIndex = legacySet ? null : 13;
+      const resistanceBandsIndex = legacySet ? null : 14;
+      const bandWeightIndex = legacySet ? null : 15;
 
       const set = {
         id: Math.random().toString(36).slice(2),
@@ -245,7 +253,9 @@ export const applyBuilderSnapshot = (snapshot) => {
         })(),
         justLift: coerceBooleanFlag(setValues[justLiftIndex]),
         stopAtTop: coerceBooleanFlag(setValues[stopAtTopIndex]),
-        overloadValue: ''
+        overloadValue: '',
+        resistanceBands: coerceBooleanFlag(setValues[resistanceBandsIndex]),
+        bandWeight: setValues[bandWeightIndex] ?? ''
       };
 
       const rawOverload = legacySet ? item?.overloadValue : setValues[12];

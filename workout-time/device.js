@@ -462,6 +462,39 @@ class VitruvianDevice {
     this.startMonitorPolling();
   }
 
+  // Start Regular mode (native bands support)
+  async startRegular(params) {
+    const frame = buildRegularCommand(params);
+
+    const modeStr = "Regular/Bands";
+    const unit = params.displayUnit || "kg";
+    const perCableDisplay =
+      typeof params.perCableDisplay === "number"
+        ? params.perCableDisplay
+        : params.concentric;
+    
+    const formattedPerCable =
+      perCableDisplay !== undefined && isFinite(perCableDisplay)
+        ? `${perCableDisplay.toFixed(1)} ${unit}`
+        : `? ${unit}`;
+
+    this.log(
+      `\nStarting ${modeStr} mode: ${params.reps} reps, ${formattedPerCable} per cable, Band: ${params.linearC1}kg, Curve: ${params.squareC2}kg`,
+      "info"
+    );
+
+    this.log(
+      `Sending Regular control frame (${frame.length} bytes): ${bytesToHex(frame)}`,
+      "info"
+    );
+    await this.writeWithResponse("Regular control", frame);
+    this.log("Regular mode started successfully!", "success");
+
+    // Start property and monitor polling
+    this.startPropertyPolling();
+    this.startMonitorPolling();
+  }
+
   // Set LED color scheme
   async setColorScheme(brightness, colors) {
     const frame = buildColorScheme(brightness, colors);

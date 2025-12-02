@@ -1,7 +1,8 @@
 // app.js - Main application logic and UI management
 
 const sharedWeights = window.WeightUtils || {};
-let sharedEchoTelemetry = typeof window !== "undefined" ? window.EchoTelemetry || null : null;
+let sharedEchoTelemetry =
+  typeof window !== "undefined" ? window.EchoTelemetry || null : null;
 const resolveSharedEchoTelemetry = () => {
   if (typeof window === "undefined") {
     sharedEchoTelemetry = null;
@@ -50,8 +51,8 @@ const refreshSharedEchoTelemetryHelpers = () => {
     typeof telemetry?.analyzeMovementPhases === "function"
       ? telemetry.analyzeMovementPhases
       : typeof telemetry?.analyzeEchoWorkout === "function"
-        ? telemetry.analyzeEchoWorkout
-        : null;
+      ? telemetry.analyzeEchoWorkout
+      : null;
   sharedIsEchoWorkout =
     typeof telemetry?.isEchoWorkout === "function"
       ? telemetry.isEchoWorkout
@@ -87,18 +88,26 @@ const PLAN_SUMMARY_PERCENT_AMOUNTS = [0.5, 1, 1.5, 2, 2.5, 5];
 const FILTERED_HISTORY_PAGE_SIZE = 20;
 
 const escapeHtml = (value) => {
-  const str = value === null || value === undefined ? '' : String(value);
+  const str = value === null || value === undefined ? "" : String(value);
   return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 };
 
 class VitruvianApp {
   constructor() {
-    this.device = new VitruvianDevice();
+    const urlParams = new URLSearchParams(window.location.search);
+    const useMock = urlParams.get("mock") === "true";
+    
+    if (useMock && window.MockVitruvianDevice) {
+      this.device = new MockVitruvianDevice();
+      this.addLogEntry("Using Mock Device for simulation", "warning");
+    } else {
+      this.device = new VitruvianDevice();
+    }
     this.chartManager = new ChartManager("loadGraph");
     this._boundMonitorListener = null;
     this._boundRepListener = null;
@@ -116,7 +125,12 @@ class VitruvianApp {
     this._weightHoldRepeats = 0;
     this._workingTargetHoldTimer = null; // Interval handle for working reps hold
     this._audioContext = null; // Shared Web Audio context for UI cues
-    this._audioUnlockEvents = ["pointerdown", "touchstart", "keydown", "mousedown"];
+    this._audioUnlockEvents = [
+      "pointerdown",
+      "touchstart",
+      "keydown",
+      "mousedown",
+    ];
     this._boundAudioUnlock = null;
     this._boundAudioVisibilityChange = null;
     this._boundAudioStateChange = null;
@@ -167,10 +181,10 @@ class VitruvianApp {
     this.registerDeviceListeners();
     this.setupChart();
     this.setupUnitControls();
-    this.planItems = [];        // array of {type: 'exercise'|'echo', fields...}
-    this.planActive = false;    // true when plan runner is active
+    this.planItems = []; // array of {type: 'exercise'|'echo', fields...}
+    this.planActive = false; // true when plan runner is active
     this.planCursor = { index: 0, set: 1 }; // current item & set counter
-    this.planRestTimer = null;  // rest countdown handle
+    this.planRestTimer = null; // rest countdown handle
     this.planOnWorkoutComplete = null; // hook assigned while plan is running
     this.planTimeline = [];
     this.planTimelineIndex = 0;
@@ -267,8 +281,12 @@ class VitruvianApp {
       this.updatePlanElapsedDisplay();
       this._warmupCounterEl = document.getElementById("warmupCounter");
       this._workingCounterEl = document.getElementById("workingCounter");
-      this._workingCounterDecreaseBtn = document.getElementById("workingCounterDecrease");
-      this._workingCounterIncreaseBtn = document.getElementById("workingCounterIncrease");
+      this._workingCounterDecreaseBtn = document.getElementById(
+        "workingCounterDecrease"
+      );
+      this._workingCounterIncreaseBtn = document.getElementById(
+        "workingCounterIncrease"
+      );
       this.setupWorkingCounterControls();
       this._planIndicatorEls = {
         container: document.getElementById("planSetIndicator"),
@@ -290,6 +308,7 @@ class VitruvianApp {
     this.setupAudioUnlockSupport();
     this.setupWakeLock();
     this.resetRepCountersToEmpty();
+    this.setupManualControls();
     this.updateStopButtonState();
     this.updatePlanControlsState?.();
     this.updatePlanElapsedDisplay?.();
@@ -308,7 +327,6 @@ class VitruvianApp {
     }
 
     handleViewportChange();
-
   }
   setupLogging() {
     // Connect device logging to UI
@@ -361,10 +379,7 @@ class VitruvianApp {
   }
 
   requestChartResize(options = {}) {
-    if (
-      !this.chartManager ||
-      typeof this.chartManager.resize !== "function"
-    ) {
+    if (!this.chartManager || typeof this.chartManager.resize !== "function") {
       return;
     }
 
@@ -461,6 +476,28 @@ class VitruvianApp {
     }
   }
 
+  setupManualControls() {
+    const rbToggle = document.getElementById("resistanceBandsToggle");
+    const rbContainer = document.getElementById(
+      "resistanceBandWeightContainer"
+    );
+    if (rbToggle && rbContainer) {
+      rbToggle.addEventListener("change", () => {
+        if (rbToggle.checked) {
+          rbContainer.classList.remove("hidden");
+        } else {
+          rbContainer.classList.add("hidden");
+        }
+      });
+      // Initial state
+      if (rbToggle.checked) {
+        rbContainer.classList.remove("hidden");
+      } else {
+        rbContainer.classList.add("hidden");
+      }
+    }
+  }
+
   registerAppVersionListener() {
     if (
       typeof document === "undefined" ||
@@ -473,11 +510,9 @@ class VitruvianApp {
       this.applyAppVersion();
     };
 
-    document.addEventListener(
-      "workouttime:version-ready",
-      updateVersionBadge,
-      { once: true }
-    );
+    document.addEventListener("workouttime:version-ready", updateVersionBadge, {
+      once: true,
+    });
   }
 
   applyAppVersion() {
@@ -499,7 +534,8 @@ class VitruvianApp {
 
     const versionInfo = (root && root.WorkoutTimeAppInfo) || {};
     const appVersion =
-      typeof versionInfo.version === "string" && versionInfo.version.trim().length > 0
+      typeof versionInfo.version === "string" &&
+      versionInfo.version.trim().length > 0
         ? versionInfo.version.trim()
         : null;
 
@@ -530,7 +566,11 @@ class VitruvianApp {
       document.body.classList.toggle("dark-theme", normalized === "dark");
     }
 
-    if (!options.skipSave && typeof window !== "undefined" && window.localStorage) {
+    if (
+      !options.skipSave &&
+      typeof window !== "undefined" &&
+      window.localStorage
+    ) {
       try {
         window.localStorage.setItem("vitruvian.theme", normalized);
       } catch (error) {
@@ -574,13 +614,15 @@ class VitruvianApp {
     }
 
     button.dataset.activeUnit = this.weightUnit;
-    const friendly =
-      this.weightUnit === "kg" ? "kilograms" : "pounds";
+    const friendly = this.weightUnit === "kg" ? "kilograms" : "pounds";
     button.setAttribute(
       "aria-label",
-      `Toggle between kilograms and pounds (currently ${friendly})`,
+      `Toggle between kilograms and pounds (currently ${friendly})`
     );
-    button.setAttribute("aria-pressed", this.weightUnit === "lb" ? "true" : "false");
+    button.setAttribute(
+      "aria-pressed",
+      this.weightUnit === "lb" ? "true" : "false"
+    );
   }
 
   getWeightHoldDynamics(elapsedMs = 0) {
@@ -614,7 +656,7 @@ class VitruvianApp {
       if (!Number.isFinite(existingDisplay) || !Number.isFinite(existingKg)) {
         weightInput.value = this.formatWeightValue(
           this.defaultPerCableKg,
-          this.getWeightInputDecimals(),
+          this.getWeightInputDecimals()
         );
         this._weightInputKg = this.defaultPerCableKg;
       } else {
@@ -814,7 +856,9 @@ class VitruvianApp {
       return null;
     }
 
-    let nextTarget = Number.isFinite(this.targetReps) ? this.targetReps + step : step;
+    let nextTarget = Number.isFinite(this.targetReps)
+      ? this.targetReps + step
+      : step;
     const maxTarget = 100;
     const minimumTarget = this.isJustLiftMode ? 0 : 1;
     const lowerBound = Math.max(minimumTarget, this.workingReps);
@@ -842,7 +886,7 @@ class VitruvianApp {
     if (!options.repeat) {
       this.addLogEntry(
         `Adjusted target working reps to ${this.targetReps}`,
-        "info",
+        "info"
       );
     }
 
@@ -898,7 +942,8 @@ class VitruvianApp {
 
     const clamped = Math.min(100, Math.max(0, nextPerCableKg));
     const effectiveKg = clamped + 10;
-    const displayUnit = this.currentProgramParams.displayUnit || this.getUnitLabel();
+    const displayUnit =
+      this.currentProgramParams.displayUnit || this.getUnitLabel();
     const perCableDisplay = this.convertKgToDisplay(clamped, displayUnit);
     const effectiveDisplay = this.convertKgToDisplay(effectiveKg, displayUnit);
     const updatedParams = {
@@ -933,10 +978,7 @@ class VitruvianApp {
   }
 
   ensureWorkoutStartTime() {
-    if (
-      this.currentWorkout &&
-      !this.currentWorkout.startTime
-    ) {
+    if (this.currentWorkout && !this.currentWorkout.startTime) {
       this.currentWorkout.startTime = new Date();
       this.addLogEntry("Workout timer started at first warmup rep", "info");
     }
@@ -945,7 +987,8 @@ class VitruvianApp {
   startLiveWeightHold(direction) {
     this.stopLiveWeightHold();
     this._weightAdjustDirection = direction;
-    this._weightHoldStartTime = typeof performance !== "undefined" ? performance.now() : Date.now();
+    this._weightHoldStartTime =
+      typeof performance !== "undefined" ? performance.now() : Date.now();
     this._weightHoldRepeats = 0;
 
     const initial = this.getWeightHoldDynamics(0);
@@ -957,8 +1000,11 @@ class VitruvianApp {
     this._weightHoldRepeats = 1;
 
     const run = () => {
-      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-      const elapsed = this._weightHoldStartTime ? now - this._weightHoldStartTime : 0;
+      const now =
+        typeof performance !== "undefined" ? performance.now() : Date.now();
+      const elapsed = this._weightHoldStartTime
+        ? now - this._weightHoldStartTime
+        : 0;
       const dynamics = this.getWeightHoldDynamics(elapsed);
       this._weightAdjustTimer = window.setTimeout(() => {
         this.adjustLiveWeight(direction, {
@@ -985,9 +1031,11 @@ class VitruvianApp {
   }
 
   adjustLiveWeight(direction, options = {}) {
-    const stepMultiplier = Number.isFinite(options.holdStepMultiplier) && options.holdStepMultiplier > 0
-      ? options.holdStepMultiplier
-      : 1;
+    const stepMultiplier =
+      Number.isFinite(options.holdStepMultiplier) &&
+      options.holdStepMultiplier > 0
+        ? options.holdStepMultiplier
+        : 1;
     const stepDisplay = 0.1 * stepMultiplier;
     const stepKg = this.convertDisplayToKg(stepDisplay);
 
@@ -1021,7 +1069,7 @@ class VitruvianApp {
     if (weightInput) {
       weightInput.value = this.formatWeightValue(
         nextKg,
-        this.getWeightInputDecimals(),
+        this.getWeightInputDecimals()
       );
     }
 
@@ -1032,7 +1080,7 @@ class VitruvianApp {
     if (!options.repeat) {
       this.addLogEntry(
         `Adjusted live weight to ${this.formatWeightWithUnit(nextKg)}`,
-        "info",
+        "info"
       );
     }
 
@@ -1090,7 +1138,7 @@ class VitruvianApp {
 
       if (hasLoadSample) {
         valueEl.textContent = this.convertKgToDisplay(totalKg).toFixed(
-          this.getLoadDisplayDecimals(),
+          this.getLoadDisplayDecimals()
         );
       } else {
         valueEl.textContent = "-";
@@ -1103,15 +1151,18 @@ class VitruvianApp {
     const currentKg = this.getCurrentPerCableWeightKg();
     if (Number.isFinite(currentKg)) {
       valueEl.textContent = this.convertKgToDisplay(currentKg).toFixed(
-        this.getWeightInputDecimals(),
+        this.getWeightInputDecimals()
       );
       if (weightInput && weightInput !== document.activeElement) {
-        weightInput.value = this.formatWeightValue(currentKg, this.getWeightInputDecimals());
+        weightInput.value = this.formatWeightValue(
+          currentKg,
+          this.getWeightInputDecimals()
+        );
       }
     } else {
       const fallbackKg = this.defaultPerCableKg;
       const fallbackDisplay = this.convertKgToDisplay(fallbackKg).toFixed(
-        this.getWeightInputDecimals(),
+        this.getWeightInputDecimals()
       );
       valueEl.textContent = fallbackDisplay;
       if (
@@ -1136,8 +1187,14 @@ class VitruvianApp {
     // Handle connection state changes
     this.dropboxManager.onConnectionChange = (isConnected) => {
       this.updateDropboxUI(isConnected);
-      if (isConnected && (this._personalRecordsDirty || this._pendingPersonalRecordsDropboxSync)) {
-        this.syncPersonalRecordsToDropbox({ reason: "connection-change", silent: true }).catch(() => {
+      if (
+        isConnected &&
+        (this._personalRecordsDirty || this._pendingPersonalRecordsDropboxSync)
+      ) {
+        this.syncPersonalRecordsToDropbox({
+          reason: "connection-change",
+          silent: true,
+        }).catch(() => {
           /* already logged inside syncPersonalRecordsToDropbox */
         });
       }
@@ -1170,16 +1227,20 @@ class VitruvianApp {
           this.startDropboxSyncHold();
         });
         ["pointerup", "pointerleave", "pointercancel"].forEach((eventName) => {
-          syncSegment.addEventListener(eventName, () => this.cancelDropboxSyncHold());
+          syncSegment.addEventListener(eventName, () =>
+            this.cancelDropboxSyncHold()
+          );
         });
       }
     }
 
-    this.setDropboxButtonState(this.dropboxManager.isConnected ? "connected" : "disconnected");
+    this.setDropboxButtonState(
+      this.dropboxManager.isConnected ? "connected" : "disconnected"
+    );
     this.updateDropboxUI(this.dropboxManager.isConnected);
 
     // Initialize Dropbox (check for existing token or OAuth callback)
-      this.dropboxManager
+    this.dropboxManager
       .init()
       .then(() => {
         if (this.dropboxManager.isConnected) {
@@ -1187,7 +1248,10 @@ class VitruvianApp {
         }
       })
       .catch((error) => {
-        this.addLogEntry(`Dropbox initialization error: ${error.message}`, "error");
+        this.addLogEntry(
+          `Dropbox initialization error: ${error.message}`,
+          "error"
+        );
       });
   }
 
@@ -1224,11 +1288,13 @@ class VitruvianApp {
       button.addEventListener(eventName, () => this.cancelDeviceHold());
     });
 
-    this.setDeviceButtonState(this.device?.isConnected ? "connected" : "disconnected");
+    this.setDeviceButtonState(
+      this.device?.isConnected ? "connected" : "disconnected"
+    );
     this.setDeviceButtonSubtext(
       this.device?.isConnected
         ? "Hold to disconnect."
-        : "Tap to connect your Vitruvian.",
+        : "Tap to connect your Vitruvian."
     );
   }
 
@@ -1241,7 +1307,10 @@ class VitruvianApp {
       });
 
       if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: "workout-ready" }, window.location.origin);
+        window.parent.postMessage(
+          { type: "workout-ready" },
+          window.location.origin
+        );
       }
     } catch (error) {
       // Ignore cross-origin errors or environments without window
@@ -1303,44 +1372,63 @@ class VitruvianApp {
     this._planSummaryOverlay = document.getElementById("planSummaryOverlay");
     this._planSummaryListEl = document.getElementById("planSummaryList");
     this._planSummaryTotalEl = document.getElementById("planSummaryTotal");
-    this._planSummaryPlanNameEl = document.getElementById("planSummaryPlanName");
-    this._planSummaryAdjustmentsEl = document.getElementById("planSummaryAdjustments");
-    this._planSummaryAdjustmentsHintEl = document.getElementById("planSummaryAdjustmentsHint");
-    this._planSummaryModeToggle = document.getElementById("planSummaryAdjustmentToggle");
-    this._planSummaryModeToggleLabelEl = document.getElementById("planSummaryToggleLabel");
-    this._planSummaryFlatUnitEl = document.getElementById("planSummaryFlatUnit");
-    this._planSummaryFlatLabelEl = document.getElementById("planSummaryFlatLabel");
-    this._planSummaryPercentLabelEl = document.getElementById("planSummaryPercentLabel");
-    this._planSummaryPercentUnitEl = document.getElementById("planSummaryPercentUnit");
+    this._planSummaryPlanNameEl = document.getElementById(
+      "planSummaryPlanName"
+    );
+    this._planSummaryAdjustmentsEl = document.getElementById(
+      "planSummaryAdjustments"
+    );
+    this._planSummaryAdjustmentsHintEl = document.getElementById(
+      "planSummaryAdjustmentsHint"
+    );
+    this._planSummaryModeToggle = document.getElementById(
+      "planSummaryAdjustmentToggle"
+    );
+    this._planSummaryModeToggleLabelEl = document.getElementById(
+      "planSummaryToggleLabel"
+    );
+    this._planSummaryFlatUnitEl = document.getElementById(
+      "planSummaryFlatUnit"
+    );
+    this._planSummaryFlatLabelEl = document.getElementById(
+      "planSummaryFlatLabel"
+    );
+    this._planSummaryPercentLabelEl = document.getElementById(
+      "planSummaryPercentLabel"
+    );
+    this._planSummaryPercentUnitEl = document.getElementById(
+      "planSummaryPercentUnit"
+    );
     this._planSummaryAdjustmentFeedbackEl = document.getElementById(
-      "planSummaryAdjustmentFeedback",
+      "planSummaryAdjustmentFeedback"
     );
     this._planSummaryReopenBtn = document.getElementById("planSummaryReopen");
 
     this._planSummaryFlatSelect = document.getElementById(
-      "planSummaryFlatSelect",
+      "planSummaryFlatSelect"
     );
     this._planSummaryPercentSelect = document.getElementById(
-      "planSummaryPercentSelect",
+      "planSummaryPercentSelect"
     );
     this._planSummaryFlatOptions = this.populatePlanSummaryOptions(
       this._planSummaryFlatSelect,
       PLAN_SUMMARY_FLAT_AMOUNTS,
-      "flat",
+      "flat"
     );
     this._planSummaryPercentOptions = this.populatePlanSummaryOptions(
       this._planSummaryPercentSelect,
       PLAN_SUMMARY_PERCENT_AMOUNTS,
-      "percent",
+      "percent"
     );
 
     if (this._planSummaryAdjustmentsEl) {
       this._planSummaryFlatGroup = this._planSummaryAdjustmentsEl.querySelector(
-        '[data-plan-summary-mode="flat"]',
+        '[data-plan-summary-mode="flat"]'
       );
-      this._planSummaryPercentGroup = this._planSummaryAdjustmentsEl.querySelector(
-        '[data-plan-summary-mode="percent"]',
-      );
+      this._planSummaryPercentGroup =
+        this._planSummaryAdjustmentsEl.querySelector(
+          '[data-plan-summary-mode="percent"]'
+        );
     }
 
     const closeBtn = document.getElementById("planSummaryCloseBtn");
@@ -1358,7 +1446,7 @@ class VitruvianApp {
         }
 
         const rawValue = Number.parseFloat(
-          selected.dataset.planSummaryFlat ?? selected.value,
+          selected.dataset.planSummaryFlat ?? selected.value
         );
 
         if (!Number.isFinite(rawValue) || rawValue <= 0) {
@@ -1378,7 +1466,7 @@ class VitruvianApp {
         }
 
         const rawValue = Number.parseFloat(
-          selected.dataset.planSummaryPercent ?? selected.value,
+          selected.dataset.planSummaryPercent ?? selected.value
         );
 
         if (!Number.isFinite(rawValue) || rawValue <= 0) {
@@ -1466,7 +1554,8 @@ class VitruvianApp {
       !!this._lastPlanSummary &&
       Array.isArray(this._lastPlanSummary.sets) &&
       this._lastPlanSummary.sets.length > 0;
-    const overlayVisible = this._planSummaryOverlay?.classList.contains("is-visible");
+    const overlayVisible =
+      this._planSummaryOverlay?.classList.contains("is-visible");
 
     if (hasSummary && !overlayVisible) {
       button.classList.add("is-visible");
@@ -1496,7 +1585,7 @@ class VitruvianApp {
     feedbackEl.textContent = message || "";
     feedbackEl.classList.remove(
       "plan-summary-adjustment__feedback--success",
-      "plan-summary-adjustment__feedback--error",
+      "plan-summary-adjustment__feedback--error"
     );
 
     if (variant === "success") {
@@ -1537,7 +1626,9 @@ class VitruvianApp {
       if (!Number.isFinite(baseValue) || baseValue <= 0) {
         return;
       }
-      const formatted = Number.parseFloat(baseValue.toFixed(decimals)).toString();
+      const formatted = Number.parseFloat(
+        baseValue.toFixed(decimals)
+      ).toString();
       option.textContent = formatted;
       option.value = formatted;
     });
@@ -1562,14 +1653,17 @@ class VitruvianApp {
     const disableAdjustments = !hasWeightedExercises;
 
     if (this._planSummaryAdjustmentsEl) {
-      this._planSummaryAdjustmentsEl.toggleAttribute("data-disabled", disableAdjustments);
+      this._planSummaryAdjustmentsEl.toggleAttribute(
+        "data-disabled",
+        disableAdjustments
+      );
     }
 
     if (this._planSummaryFlatSelect) {
       this._planSummaryFlatSelect.disabled = disableAdjustments;
       this._planSummaryFlatSelect.setAttribute(
         "aria-disabled",
-        disableAdjustments ? "true" : "false",
+        disableAdjustments ? "true" : "false"
       );
     }
 
@@ -1584,7 +1678,7 @@ class VitruvianApp {
       this._planSummaryPercentSelect.disabled = disableAdjustments;
       this._planSummaryPercentSelect.setAttribute(
         "aria-disabled",
-        disableAdjustments ? "true" : "false",
+        disableAdjustments ? "true" : "false"
       );
     }
 
@@ -1599,7 +1693,7 @@ class VitruvianApp {
       this._planSummaryModeToggle.disabled = disableAdjustments;
       this._planSummaryModeToggle.setAttribute(
         "aria-disabled",
-        disableAdjustments ? "true" : "false",
+        disableAdjustments ? "true" : "false"
       );
     }
 
@@ -1668,15 +1762,13 @@ class VitruvianApp {
       this._planSummaryModeToggle.setAttribute("title", label);
       this._planSummaryModeToggle.setAttribute(
         "aria-pressed",
-        normalized === "percent" ? "true" : "false",
+        normalized === "percent" ? "true" : "false"
       );
     }
 
     if (this._planSummaryModeToggleLabelEl) {
       this._planSummaryModeToggleLabelEl.textContent =
-        normalized === "flat"
-          ? "Weight adjustments"
-          : "Percent adjustments";
+        normalized === "flat" ? "Weight adjustments" : "Percent adjustments";
     }
 
     if (this._planSummaryFlatGroup) {
@@ -1772,7 +1864,7 @@ class VitruvianApp {
     if (!summary || !Array.isArray(summary.sets) || summary.sets.length === 0) {
       this.showPlanSummaryAdjustmentFeedback(
         "Run a workout plan to adjust the next session.",
-        "error",
+        "error"
       );
       return;
     }
@@ -1780,7 +1872,7 @@ class VitruvianApp {
     if (!Array.isArray(this.planItems) || this.planItems.length === 0) {
       this.showPlanSummaryAdjustmentFeedback(
         "No saved plan is loaded to adjust.",
-        "error",
+        "error"
       );
       return;
     }
@@ -1788,26 +1880,26 @@ class VitruvianApp {
     const sourceInfo = this._planSummarySource;
     const currentSource = this.capturePlanSourceInfo();
     if (!this.isPlanSourceMatching(sourceInfo, currentSource)) {
-      const label =
-        summary.planName ||
-        sourceInfo?.loadedName ||
-        "this plan";
+      const label = summary.planName || sourceInfo?.loadedName || "this plan";
       this.showPlanSummaryAdjustmentFeedback(
         `Load "${label}" so it matches the completed workout before applying adjustments.`,
-        "error",
+        "error"
       );
       return;
     }
 
-    const unit = this._planSummaryDisplayUnit || summary.unit || this.weightUnit;
+    const unit =
+      this._planSummaryDisplayUnit || summary.unit || this.weightUnit;
     const normalizedUnit = unit === "lb" ? "lb" : "kg";
 
     if (mode === "flat") {
       const rawValue = Number.parseFloat(options.amount);
       if (!Number.isFinite(rawValue) || rawValue <= 0) {
         this.showPlanSummaryAdjustmentFeedback(
-          `Select an amount of ${this.getFriendlyUnitLabel(normalizedUnit)} to add.`,
-          "error",
+          `Select an amount of ${this.getFriendlyUnitLabel(
+            normalizedUnit
+          )} to add.`,
+          "error"
         );
         return;
       }
@@ -1816,7 +1908,7 @@ class VitruvianApp {
       if (!Number.isFinite(deltaKg) || deltaKg <= 0) {
         this.showPlanSummaryAdjustmentFeedback(
           "That amount could not be converted to a weight.",
-          "error",
+          "error"
         );
         return;
       }
@@ -1825,18 +1917,20 @@ class VitruvianApp {
       if (adjustedCount > 0) {
         const decimals = this.getLoadDisplayDecimalsForUnit(normalizedUnit);
         const amountText = parseFloat(rawValue.toFixed(decimals)).toString();
-        const formattedDelta = `${amountText} ${this.getUnitLabel(normalizedUnit)}`;
+        const formattedDelta = `${amountText} ${this.getUnitLabel(
+          normalizedUnit
+        )}`;
         this.showPlanSummaryAdjustmentFeedback(
           `Added ${formattedDelta} per cable to ${adjustedCount} set${
             adjustedCount === 1 ? "" : "s"
           }.`,
-          "success",
+          "success"
         );
         this._planSummarySource = this.capturePlanSourceInfo();
       } else {
         this.showPlanSummaryAdjustmentFeedback(
           "No weighted sets were available to adjust.",
-          "error",
+          "error"
         );
       }
       return;
@@ -1846,7 +1940,7 @@ class VitruvianApp {
     if (!Number.isFinite(rawPercent) || rawPercent <= 0) {
       this.showPlanSummaryAdjustmentFeedback(
         "Select a percentage to increase your loads.",
-        "error",
+        "error"
       );
       return;
     }
@@ -1858,13 +1952,13 @@ class VitruvianApp {
         `Increased ${adjustedCount} set${
           adjustedCount === 1 ? "" : "s"
         } by ${percentText} percent per cable.`,
-        "success",
+        "success"
       );
       this._planSummarySource = this.capturePlanSourceInfo();
     } else {
       this.showPlanSummaryAdjustmentFeedback(
         "No weighted sets were available to adjust.",
-        "error",
+        "error"
       );
     }
   }
@@ -1908,7 +2002,7 @@ class VitruvianApp {
         `Plan weights increased by ${amountText} ${unitLabel} per cable for ${updated} set${
           updated === 1 ? "" : "s"
         }.`,
-        "success",
+        "success"
       );
     }
 
@@ -1949,7 +2043,7 @@ class VitruvianApp {
         `Plan weights increased by ${percentText}% per cable for ${updated} set${
           updated === 1 ? "" : "s"
         }.`,
-        "success",
+        "success"
       );
     }
 
@@ -2002,7 +2096,9 @@ class VitruvianApp {
         itemEl.className = "plan-summary-item";
 
         const entryType = entry.itemType || "exercise";
-        const entryName = entry.name || (entryType === "echo" ? "Echo Mode" : `Set ${index + 1}`);
+        const entryName =
+          entry.name ||
+          (entryType === "echo" ? "Echo Mode" : `Set ${index + 1}`);
 
         const header = document.createElement("div");
         header.className = "plan-summary-item__header";
@@ -2059,7 +2155,11 @@ class VitruvianApp {
         const hasWeight = Number.isFinite(weightKg) && weightKg > 0;
         if (hasWeight) {
           detailsParts.push(
-            `Weight: ${this.formatWeightWithUnit(weightKg, undefined, this._planSummaryDisplayUnit)} per cable`,
+            `Weight: ${this.formatWeightWithUnit(
+              weightKg,
+              undefined,
+              this._planSummaryDisplayUnit
+            )} per cable`
           );
         } else if (Number.isFinite(weightKg) && weightKg === 0) {
           detailsParts.push("Weight: Adaptive");
@@ -2071,10 +2171,16 @@ class VitruvianApp {
         }
 
         const totalLoadKg =
-          hasWeight && Number.isFinite(cables) && cables > 0 ? weightKg * cables : null;
+          hasWeight && Number.isFinite(cables) && cables > 0
+            ? weightKg * cables
+            : null;
         if (totalLoadKg !== null) {
           detailsParts.push(
-            `Total load: ${this.formatWeightWithUnit(totalLoadKg, undefined, this._planSummaryDisplayUnit)}`,
+            `Total load: ${this.formatWeightWithUnit(
+              totalLoadKg,
+              undefined,
+              this._planSummaryDisplayUnit
+            )}`
           );
         }
 
@@ -2108,18 +2214,27 @@ class VitruvianApp {
 
           const previousDisplay =
             previousBestKg && previousBestKg > 0
-              ? this.formatWeightWithUnit(previousBestKg, undefined, this._planSummaryDisplayUnit)
+              ? this.formatWeightWithUnit(
+                  previousBestKg,
+                  undefined,
+                  this._planSummaryDisplayUnit
+                )
               : "—";
-          const currentDisplay = currentBestKg !== null
-            ? this.formatWeightWithUnit(currentBestKg, undefined, this._planSummaryDisplayUnit)
-            : "—";
+          const currentDisplay =
+            currentBestKg !== null
+              ? this.formatWeightWithUnit(
+                  currentBestKg,
+                  undefined,
+                  this._planSummaryDisplayUnit
+                )
+              : "—";
 
           const deltaParts = [];
           if (deltaKg !== null) {
             const diffValue = this.formatWeightWithUnit(
               Math.abs(deltaKg),
               undefined,
-              this._planSummaryDisplayUnit,
+              this._planSummaryDisplayUnit
             );
             if (diffValue) {
               const diffSign = deltaKg >= 0 ? "+" : "−";
@@ -2147,7 +2262,7 @@ class VitruvianApp {
           loadEl.textContent = `Total volume lifted: ${this.formatWeightWithUnit(
             volumeKg,
             undefined,
-            this._planSummaryDisplayUnit,
+            this._planSummaryDisplayUnit
           )}`;
           overallKg += volumeKg;
         } else {
@@ -2163,7 +2278,7 @@ class VitruvianApp {
           this._planSummaryTotalEl.textContent = `Total volume across sets: ${this.formatWeightWithUnit(
             overallKg,
             undefined,
-            this._planSummaryDisplayUnit,
+            this._planSummaryDisplayUnit
           )}`;
         } else {
           this._planSummaryTotalEl.textContent = "Total volume across sets: —";
@@ -2213,23 +2328,29 @@ class VitruvianApp {
       workout.setName ||
       (workout.itemType === "echo" ? "Echo Mode" : "Exercise");
 
-    const itemType = entryMeta?.type || planItem?.type || workout.itemType || "exercise";
+    const itemType =
+      entryMeta?.type || planItem?.type || workout.itemType || "exercise";
     const isEcho = itemType === "echo";
     const totalSets = Number(entryMeta?.totalSets || planItem?.sets) || null;
     const setNumber = entryMeta?.set ?? workout.setNumber ?? null;
     const cablesValue = Number(entryMeta?.cables || planItem?.cables);
-    const cables = Number.isFinite(cablesValue) && cablesValue > 0 ? cablesValue : 2;
+    const cables =
+      Number.isFinite(cablesValue) && cablesValue > 0 ? cablesValue : 2;
 
-    const weightPerCableKg = Number.isFinite(workout.weightKg) && workout.weightKg > 0
-      ? workout.weightKg
-      : Number(entryMeta?.perCableKg || planItem?.perCableKg) || 0;
+    const weightPerCableKg =
+      Number.isFinite(workout.weightKg) && workout.weightKg > 0
+        ? workout.weightKg
+        : Number(entryMeta?.perCableKg || planItem?.perCableKg) || 0;
 
     const plannedReps = Number(planItem?.reps);
-    const completedReps = Number.isFinite(workout.reps) ? workout.reps : plannedReps;
+    const completedReps = Number.isFinite(workout.reps)
+      ? workout.reps
+      : plannedReps;
     const unlimited =
       isEcho ||
       Boolean(planItem?.justLift) ||
-      (!Number.isFinite(completedReps) && (!Number.isFinite(plannedReps) || plannedReps <= 0)) ||
+      (!Number.isFinite(completedReps) &&
+        (!Number.isFinite(plannedReps) || plannedReps <= 0)) ||
       (Number.isFinite(plannedReps) && plannedReps <= 0);
 
     const repsValue = unlimited ? 0 : Math.max(0, completedReps || 0);
@@ -2292,7 +2413,11 @@ class VitruvianApp {
       return;
     }
 
-    if (!this.planActive || !Array.isArray(this.planTimeline) || !this.planTimeline.length) {
+    if (
+      !this.planActive ||
+      !Array.isArray(this.planTimeline) ||
+      !this.planTimeline.length
+    ) {
       els.container.classList.add("is-hidden");
       els.name.textContent = "";
       els.set.textContent = "";
@@ -2369,9 +2494,14 @@ class VitruvianApp {
       return;
     }
 
-    if (this.planActive && this.planCursor && this.planItems[this.planCursor.index]) {
+    if (
+      this.planActive &&
+      this.planCursor &&
+      this.planItems[this.planCursor.index]
+    ) {
       const planItem = this.planItems[this.planCursor.index];
-      label.textContent = planItem.name || (planItem.type === "echo" ? "Echo Mode" : "Plan Set");
+      label.textContent =
+        planItem.name || (planItem.type === "echo" ? "Echo Mode" : "Plan Set");
       return;
     }
 
@@ -2388,7 +2518,7 @@ class VitruvianApp {
   }
 
   async handleBuilderMessage(event) {
-    if (!event || !event.data || typeof event.data !== 'object') {
+    if (!event || !event.data || typeof event.data !== "object") {
       return;
     }
 
@@ -2396,7 +2526,7 @@ class VitruvianApp {
       return;
     }
 
-    if (event.data.type !== 'builder-sync-request') {
+    if (event.data.type !== "builder-sync-request") {
       return;
     }
 
@@ -2404,27 +2534,35 @@ class VitruvianApp {
     const origin = event.origin;
     const requestId = event.data.requestId;
     const respond = (payload) => {
-      if (source && typeof source.postMessage === 'function') {
-        source.postMessage({
-          type: 'builder-sync-response',
-          requestId,
-          ...payload
-        }, origin);
+      if (source && typeof source.postMessage === "function") {
+        source.postMessage(
+          {
+            type: "builder-sync-response",
+            requestId,
+            ...payload,
+          },
+          origin
+        );
       }
     };
 
     const plans = Array.isArray(event.data.plans) ? event.data.plans : [];
     if (!plans.length) {
-      respond({ status: 'error', message: 'No plans provided.', successes: [], errors: [] });
+      respond({
+        status: "error",
+        message: "No plans provided.",
+        successes: [],
+        errors: [],
+      });
       return;
     }
 
     if (!this.dropboxManager || !this.dropboxManager.isConnected) {
       respond({
-        status: 'error',
-        message: 'Connect Dropbox in Workout Time before syncing.',
+        status: "error",
+        message: "Connect Dropbox in Workout Time before syncing.",
         successes: [],
-        errors: []
+        errors: [],
       });
       return;
     }
@@ -2433,16 +2571,16 @@ class VitruvianApp {
     const errors = [];
 
     for (const plan of plans) {
-      const planName = typeof plan?.name === 'string' ? plan.name.trim() : '';
+      const planName = typeof plan?.name === "string" ? plan.name.trim() : "";
       const items = Array.isArray(plan?.items) ? plan.items : [];
 
       if (!planName) {
-        errors.push({ name: '(Unnamed plan)', message: 'Missing plan name' });
+        errors.push({ name: "(Unnamed plan)", message: "Missing plan name" });
         continue;
       }
 
       if (!items.length) {
-        errors.push({ name: planName, message: 'Plan has no items' });
+        errors.push({ name: planName, message: "Plan has no items" });
         continue;
       }
 
@@ -2450,26 +2588,41 @@ class VitruvianApp {
         await this.ingestExternalPlan(planName, items);
         successes.push(planName);
       } catch (error) {
-        errors.push({ name: planName, message: error?.message || 'Failed to ingest plan' });
+        errors.push({
+          name: planName,
+          message: error?.message || "Failed to ingest plan",
+        });
       }
     }
 
     if (successes.length) {
       this.refreshPlanSelectNames();
-      this.addLogEntry(`Received ${successes.length} plan${successes.length === 1 ? '' : 's'} from Workout Builder`, 'success');
+      this.addLogEntry(
+        `Received ${successes.length} plan${
+          successes.length === 1 ? "" : "s"
+        } from Workout Builder`,
+        "success"
+      );
     }
 
     errors.forEach((error) => {
-      this.addLogEntry(`Failed to ingest plan "${error.name}": ${error.message}`, 'error');
+      this.addLogEntry(
+        `Failed to ingest plan "${error.name}": ${error.message}`,
+        "error"
+      );
     });
 
-    const status = errors.length ? (successes.length ? 'partial' : 'error') : 'success';
+    const status = errors.length
+      ? successes.length
+        ? "partial"
+        : "error"
+      : "success";
 
     respond({
       status,
       successes,
       errors,
-      plansCount: successes.length
+      plansCount: successes.length,
     });
   }
 
@@ -2524,7 +2677,11 @@ class VitruvianApp {
     const button = document.getElementById("dropboxStatusButton");
     if (!button) return;
 
-    const states = ["dbx-state-disconnected", "dbx-state-connecting", "dbx-state-connected"];
+    const states = [
+      "dbx-state-disconnected",
+      "dbx-state-connecting",
+      "dbx-state-connected",
+    ];
     button.classList.remove(...states);
     const nextClass = `dbx-state-${state}`;
     if (states.includes(nextClass)) {
@@ -2539,7 +2696,10 @@ class VitruvianApp {
       disconnected: "Connect to Dropbox",
     };
 
-    button.setAttribute("aria-pressed", state === "connected" ? "true" : "false");
+    button.setAttribute(
+      "aria-pressed",
+      state === "connected" ? "true" : "false"
+    );
     button.setAttribute("aria-label", ariaLabelMap[state] || "Dropbox status");
     button.dataset.state = state;
 
@@ -2586,7 +2746,7 @@ class VitruvianApp {
   endDropboxSyncBusy() {
     this._dropboxSyncBusyCount = Math.max(
       0,
-      (this._dropboxSyncBusyCount || 0) - 1,
+      (this._dropboxSyncBusyCount || 0) - 1
     );
     if (this._dropboxSyncBusyCount === 0) {
       this.setDropboxSyncBusy(false);
@@ -2611,11 +2771,17 @@ class VitruvianApp {
     }
 
     button.setAttribute("data-state", state);
-    button.setAttribute("aria-pressed", state === "connected" ? "true" : "false");
+    button.setAttribute(
+      "aria-pressed",
+      state === "connected" ? "true" : "false"
+    );
 
     if (state === "connected") {
       button.classList.remove("device-btn--pulse");
-      button.setAttribute("aria-label", "Vitruvian connected. Hold to disconnect.");
+      button.setAttribute(
+        "aria-label",
+        "Vitruvian connected. Hold to disconnect."
+      );
     } else if (state === "connecting") {
       button.classList.remove("device-btn--pulse");
       button.setAttribute("aria-label", "Connecting to Vitruvian…");
@@ -2666,7 +2832,10 @@ class VitruvianApp {
       this._deviceHoldTimer = null;
     }
     if (button) {
-      button.classList.remove("device-btn-hold-arming", "device-btn-hold-fired");
+      button.classList.remove(
+        "device-btn-hold-arming",
+        "device-btn-hold-fired"
+      );
     }
     if (hadHoldTimer) {
       this._deviceHoldTriggered = false;
@@ -2807,7 +2976,9 @@ class VitruvianApp {
   disconnectDropbox(options = {}) {
     const { silent = false } = options;
     if (!silent) {
-      const confirmed = confirm("Are you sure you want to disconnect Dropbox? Your workout history will remain in your Dropbox, but new workouts won't be automatically backed up.");
+      const confirmed = confirm(
+        "Are you sure you want to disconnect Dropbox? Your workout history will remain in your Dropbox, but new workouts won't be automatically backed up."
+      );
       if (!confirmed) {
         return false;
       }
@@ -2837,12 +3008,14 @@ class VitruvianApp {
       busyEngaged = true;
 
       this.addLogEntry(
-        `${auto ? "Auto-syncing" : "Syncing"} workouts from Dropbox (reason: ${reason})...`,
-        "info",
+        `${
+          auto ? "Auto-syncing" : "Syncing"
+        } workouts from Dropbox (reason: ${reason})...`,
+        "info"
       );
       this.logDropboxConsole(
         "Sync",
-        `${auto ? "Auto" : "Manual"} sync started (reason: ${reason})`,
+        `${auto ? "Auto" : "Manual"} sync started (reason: ${reason})`
       );
 
       // Ensure existing workouts are normalized before comparisons
@@ -2858,7 +3031,7 @@ class VitruvianApp {
 
       const existingTimestamps = new Set();
       for (const workout of this.workoutHistory) {
-        const ts = (workout.timestamp || workout.endTime);
+        const ts = workout.timestamp || workout.endTime;
         if (ts instanceof Date) {
           existingTimestamps.add(ts.getTime());
         }
@@ -2893,9 +3066,10 @@ class VitruvianApp {
 
       this.updateHistoryDisplay();
 
-      const message = newCount > 0
-        ? `Synced ${newCount} new workout(s) from Dropbox`
-        : "No new workouts found in Dropbox";
+      const message =
+        newCount > 0
+          ? `Synced ${newCount} new workout(s) from Dropbox`
+          : "No new workouts found in Dropbox";
 
       await this.syncPlansFromDropbox({ silent: auto });
       await this.syncPersonalRecordsFromDropbox({ silent: auto });
@@ -2907,7 +3081,10 @@ class VitruvianApp {
 
       // Update last backup display to show sync time
       if (normalizedCloud.length > 0) {
-        localStorage.setItem("vitruvian.dropbox.lastBackup", new Date().toISOString());
+        localStorage.setItem(
+          "vitruvian.dropbox.lastBackup",
+          new Date().toISOString()
+        );
         this.updateLastBackupDisplay();
       }
 
@@ -2916,7 +3093,10 @@ class VitruvianApp {
 
       this._hasPerformedInitialSync = true;
     } catch (error) {
-      this.addLogEntry(`Failed to sync from Dropbox: ${error.message}`, "error");
+      this.addLogEntry(
+        `Failed to sync from Dropbox: ${error.message}`,
+        "error"
+      );
       this.logDropboxConsole("Sync", `Failed: ${error.message}`, {
         level: "error",
       });
@@ -2947,9 +3127,12 @@ class VitruvianApp {
       const remoteSet = new Set(remoteNames);
 
       const localOnlyNames = [...existingNames].filter(
-        (name) => !previousRemoteNames.has(name),
+        (name) => !previousRemoteNames.has(name)
       );
-      const finalNames = this.setAllPlanNames([...localOnlyNames, ...remoteNames]);
+      const finalNames = this.setAllPlanNames([
+        ...localOnlyNames,
+        ...remoteNames,
+      ]);
 
       for (const name of remoteNames) {
         try {
@@ -2973,8 +3156,10 @@ class VitruvianApp {
       if (!silent) {
         if (finalNames.length > 0) {
           this.addLogEntry(
-            `Loaded ${finalNames.length} plan${finalNames.length === 1 ? "" : "s"} from Dropbox`,
-            "success",
+            `Loaded ${finalNames.length} plan${
+              finalNames.length === 1 ? "" : "s"
+            } from Dropbox`,
+            "success"
           );
         } else {
           this.addLogEntry("No plans found in Dropbox", "info");
@@ -2984,7 +3169,7 @@ class VitruvianApp {
       if (!silent) {
         this.addLogEntry(
           `Failed to sync plans from Dropbox: ${error.message}`,
-          "error",
+          "error"
         );
       }
     }
@@ -2995,7 +3180,7 @@ class VitruvianApp {
     if (!manual) {
       this.addLogEntry(
         "Blocked non-manual request to export all workouts as Excel",
-        "warning",
+        "warning"
       );
       return;
     }
@@ -3034,11 +3219,11 @@ class VitruvianApp {
       const unitLabel = this.getUnitLabel();
       const workoutRows = this.buildWorkoutDataRowsForExcel(
         normalized,
-        unitLabel,
+        unitLabel
       );
       const prRows = this.buildPersonalRecordRowsForExcel(
         personalRecords,
-        unitLabel,
+        unitLabel
       );
 
       const workoutSheetDefs = this.createWorkoutSheetDefs(workoutRows);
@@ -3055,13 +3240,17 @@ class VitruvianApp {
         workbookArray instanceof ArrayBuffer
           ? new Uint8Array(workbookArray)
           : workbookArray;
-      const filename = `workout_history_${new Date().toISOString().split("T")[0]}.xlsx`;
+      const filename = `workout_history_${
+        new Date().toISOString().split("T")[0]
+      }.xlsx`;
       updateStatus(`Exporting: uploading ${filename}...`);
       await this.dropboxManager.exportExcelWorkbook(filename, workbookData);
 
       this.addLogEntry(
-        `Exported ${normalized.length} workout${normalized.length === 1 ? "" : "s"} to Dropbox as ${filename}`,
-        "success",
+        `Exported ${normalized.length} workout${
+          normalized.length === 1 ? "" : "s"
+        } to Dropbox as ${filename}`,
+        "success"
       );
       updateStatus(`Export complete! Saved as ${filename} in Dropbox`, {
         color: "#2f9e44",
@@ -3095,13 +3284,13 @@ class VitruvianApp {
     if (!manual) {
       this.addLogEntry(
         "Blocked non-manual request to sync personal records",
-        "warning",
+        "warning"
       );
       return;
     }
 
     const confirmed = window.confirm(
-      "This will rebuild personal-records.json from your full workout history and upload it to Dropbox. This may take a moment. Continue?",
+      "This will rebuild personal-records.json from your full workout history and upload it to Dropbox. This may take a moment. Continue?"
     );
     if (!confirmed) {
       this.addLogEntry("Personal records sync cancelled", "info");
@@ -3164,7 +3353,9 @@ class VitruvianApp {
       ? parseFloat(progressionInput.value)
       : NaN;
 
-    const weightKg = Number.isFinite(this._weightInputKg) ? this._weightInputKg : null;
+    const weightKg = Number.isFinite(this._weightInputKg)
+      ? this._weightInputKg
+      : null;
     const progressionKg = !isNaN(currentProgression)
       ? this.convertDisplayToKg(currentProgression, previousUnit)
       : null;
@@ -3172,7 +3363,10 @@ class VitruvianApp {
     this.weightUnit = unit;
 
     if (weightInput && weightKg !== null && !Number.isNaN(weightKg)) {
-      weightInput.value = this.formatWeightValue(weightKg, this.getWeightInputDecimals());
+      weightInput.value = this.formatWeightValue(
+        weightKg,
+        this.getWeightInputDecimals()
+      );
     }
 
     if (
@@ -3182,7 +3376,7 @@ class VitruvianApp {
     ) {
       progressionInput.value = this.formatWeightValue(
         progressionKg,
-        this.getProgressionInputDecimals(),
+        this.getProgressionInputDecimals()
       );
     }
 
@@ -3220,7 +3414,11 @@ class VitruvianApp {
     this.updatePersonalBestDisplay();
     this.updatePositionBarColors(this.currentSample);
 
-    this.syncPersonalRecordsToDropbox({ reason: "unit-change", force: true, silent: true }).catch(() => {
+    this.syncPersonalRecordsToDropbox({
+      reason: "unit-change",
+      force: true,
+      silent: true,
+    }).catch(() => {
       /* errors handled inside syncPersonalRecordsToDropbox */
     });
   }
@@ -3281,7 +3479,9 @@ class VitruvianApp {
       ? decimals
       : this.getLoadDisplayDecimalsForUnit(resolvedUnit);
     const displayValue = this.convertKgToDisplay(kg, resolvedUnit);
-    return Number.isFinite(displayValue) ? displayValue.toFixed(resolvedDecimals) : "";
+    return Number.isFinite(displayValue)
+      ? displayValue.toFixed(resolvedDecimals)
+      : "";
   }
 
   formatWeightWithUnit(kg, decimals = undefined, unit = this.weightUnit) {
@@ -3307,10 +3507,10 @@ class VitruvianApp {
     if (progressionInput) {
       const maxDisplay = this.convertKgToDisplay(3);
       progressionInput.min = (-maxDisplay).toFixed(
-        this.getProgressionInputDecimals(),
+        this.getProgressionInputDecimals()
       );
       progressionInput.max = maxDisplay.toFixed(
-        this.getProgressionInputDecimals(),
+        this.getProgressionInputDecimals()
       );
       progressionInput.step = 0.1;
     }
@@ -3319,7 +3519,9 @@ class VitruvianApp {
   getWeightRangeText() {
     const min = this.convertKgToDisplay(0);
     const max = this.convertKgToDisplay(100);
-    return `${min.toFixed(this.getWeightInputDecimals())}-${max.toFixed(this.getWeightInputDecimals())} ${this.getUnitLabel()}`;
+    return `${min.toFixed(this.getWeightInputDecimals())}-${max.toFixed(
+      this.getWeightInputDecimals()
+    )} ${this.getUnitLabel()}`;
   }
 
   getProgressionRangeText() {
@@ -3423,15 +3625,11 @@ class VitruvianApp {
         hasIdentity &&
         typeof current.identityLabel === "string" &&
         current.identityLabel.length > 0;
-      const suffix = hasLabel
-        ? ` (${current.identityLabel})`
-        : " (Per Cable)";
+      const suffix = hasLabel ? ` (${current.identityLabel})` : " (Per Cable)";
       labelEl.textContent = `Personal Best${suffix}`;
     }
 
-    const bestKg = hasIdentity
-      ? Number(current.currentPersonalBestKg)
-      : NaN;
+    const bestKg = hasIdentity ? Number(current.currentPersonalBestKg) : NaN;
 
     if (!hasIdentity || !Number.isFinite(bestKg) || bestKg <= 0) {
       bestEl.innerHTML = `- <span class="stat-unit">${unitLabel}</span>`;
@@ -3515,20 +3713,16 @@ class VitruvianApp {
     for (let i = 0; i < pieceCount; i++) {
       const piece = document.createElement("div");
       piece.className = "confetti-piece";
-      piece.style.backgroundColor =
-        colors[i % colors.length];
+      piece.style.backgroundColor = colors[i % colors.length];
       piece.style.left = `${Math.random() * 100}%`;
-      piece.style.setProperty(
-        "--confetti-duration",
-        `${2.4 + Math.random()}s`,
-      );
+      piece.style.setProperty("--confetti-duration", `${2.4 + Math.random()}s`);
       piece.style.setProperty(
         "--rotate-start",
-        `${Math.floor(Math.random() * 360)}deg`,
+        `${Math.floor(Math.random() * 360)}deg`
       );
       piece.style.setProperty(
         "--rotate-end",
-        `${360 + Math.floor(Math.random() * 720)}deg`,
+        `${360 + Math.floor(Math.random() * 720)}deg`
       );
       piece.style.animationDelay = `${Math.random() * 0.6}s`;
 
@@ -3593,11 +3787,14 @@ class VitruvianApp {
       // Set tooltip based on the specific issue
       let tooltip = "";
       if (!isConnected && !hasActiveWorkout) {
-        tooltip = "Device disconnected and no workout active, but you can still send a stop request if you think this is not right";
+        tooltip =
+          "Device disconnected and no workout active, but you can still send a stop request if you think this is not right";
       } else if (!isConnected) {
-        tooltip = "Device disconnected, but you can still send a stop request if you think this is not right";
+        tooltip =
+          "Device disconnected, but you can still send a stop request if you think this is not right";
       } else {
-        tooltip = "No workout active, but you can still send a stop request if you think this is not right";
+        tooltip =
+          "No workout active, but you can still send a stop request if you think this is not right";
       }
       stopBtn.title = tooltip;
     } else {
@@ -3614,8 +3811,8 @@ class VitruvianApp {
       this.setDeviceButtonState("connected");
       this.setDeviceButtonSubtext("Hold to disconnect.");
       this.cancelDeviceHold();
-  //KEEP PROGRAM HIDDEN    programSection.classList.remove("hidden");
-  //KEEP ECHO HIDDEN    echoSection.classList.remove("hidden");
+      //KEEP PROGRAM HIDDEN    programSection.classList.remove("hidden");
+      //KEEP ECHO HIDDEN    echoSection.classList.remove("hidden");
     } else {
       this.setDeviceButtonState("disconnected");
       this.setDeviceButtonSubtext("Tap to connect your Vitruvian.");
@@ -3640,29 +3837,18 @@ class VitruvianApp {
     const loadB = Number(displaySample.loadB) || 0;
     const peakLoadKg = Math.max(loadA, loadB);
 
-    if (
-      this.currentWorkout &&
-      typeof this.currentWorkout === "object"
-    ) {
-      const priorBest =
-        Number(this.currentWorkout.priorBestTotalLoadKg) || 0;
-      const previousPeak =
-        Number(this.currentWorkout.livePeakTotalLoadKg) || 0;
+    if (this.currentWorkout && typeof this.currentWorkout === "object") {
+      const priorBest = Number(this.currentWorkout.priorBestTotalLoadKg) || 0;
+      const previousPeak = Number(this.currentWorkout.livePeakTotalLoadKg) || 0;
       const livePeak = peakLoadKg > previousPeak ? peakLoadKg : previousPeak;
       const celebrated =
         Number(this.currentWorkout.celebratedPersonalBestKg) || 0;
       const epsilon = 0.0001;
 
       this.currentWorkout.livePeakTotalLoadKg = livePeak;
-      this.currentWorkout.currentPersonalBestKg = Math.max(
-        priorBest,
-        livePeak,
-      );
+      this.currentWorkout.currentPersonalBestKg = Math.max(priorBest, livePeak);
 
-      if (
-        this.currentWorkout.identityKey &&
-        livePeak > celebrated + epsilon
-      ) {
+      if (this.currentWorkout.identityKey && livePeak > celebrated + epsilon) {
         this.currentWorkout.hasNewPersonalBest = true;
         this.currentWorkout.celebratedPersonalBestKg = livePeak;
         this.handlePersonalBestAchieved(livePeak);
@@ -3700,10 +3886,61 @@ class VitruvianApp {
       this.checkAutoStop(sample);
     }
 
+    if (this.resistanceBandsActive) {
+      this.updateResistanceBands(sample);
+    }
+
     // Add data to chart
     this.chartManager.addData(displaySample);
 
     this.trackPlanPauseMovement(displaySample);
+  }
+
+  updateResistanceBands(sample) {
+    // Native bands mode handles this on-device now.
+    // We keep this method stubbed in case we need to revert or add logging.
+    return;
+
+    if (!this.resistanceBandsActive) return;
+
+    const now = Date.now();
+    if (now - this.resistanceBandsLastUpdate < 100) return;
+
+    // Need established ROM (average min/max for A and B)
+    // If any are null, we haven't established a range yet
+    if (
+      this.minRepPosA === null ||
+      this.maxRepPosA === null ||
+      this.minRepPosB === null ||
+      this.maxRepPosB === null
+    ) {
+      return;
+    }
+
+    const avgMin = (this.minRepPosA + this.minRepPosB) / 2;
+    const avgMax = (this.maxRepPosA + this.maxRepPosB) / 2;
+    const range = avgMax - avgMin;
+
+    // Avoid division by zero or tiny ranges
+    if (range < 50) return;
+
+    // Current average position
+    const avgPos = (sample.posA + sample.posB) / 2;
+
+    // Normalize position (0.0 at bottom, 1.0 at top)
+    let p = (avgPos - avgMin) / range;
+    p = Math.max(0, Math.min(1, p));
+
+    // Quadratic resistance curve: Base + (BandWeight * p^2)
+    const addedWeight = this.resistanceBandsWeight * (p * p);
+    const totalWeight = this.resistanceBandsBaseWeight + addedWeight;
+
+    // Update device
+    this.device.updateProgramWeights(
+      { perCableKg: totalWeight },
+      { silent: true }
+    );
+    this.resistanceBandsLastUpdate = now;
   }
 
   mixHexColors(colorA, colorB, ratio) {
@@ -3816,7 +4053,10 @@ class VitruvianApp {
     if (hadSelection) {
       this.selectedHistoryKey = null;
       this.selectedHistoryIndex = null;
-      if (this.chartManager && typeof this.chartManager.clearEventMarkers === "function") {
+      if (
+        this.chartManager &&
+        typeof this.chartManager.clearEventMarkers === "function"
+      ) {
         this.chartManager.clearEventMarkers();
       }
       this.updateHistoryDisplay();
@@ -3825,17 +4065,16 @@ class VitruvianApp {
     this.chartManager.setTimeRange(seconds);
   }
 
-
-
-
-
   exportData() {
     const selectedIndex = this.getSelectedHistoryIndex();
 
     if (selectedIndex >= 0) {
       const workout = this.workoutHistory[selectedIndex];
       if (!workout) {
-        this.addLogEntry("Selected workout no longer available for export.", "error");
+        this.addLogEntry(
+          "Selected workout no longer available for export.",
+          "error"
+        );
         this.selectedHistoryKey = null;
         this.selectedHistoryIndex = null;
         this.updateHistoryDisplay();
@@ -3930,14 +4169,14 @@ class VitruvianApp {
     this.stopAtTop = checkbox.checked;
     this.addLogEntry(
       `Stop at top of final rep: ${this.stopAtTop ? "enabled" : "disabled"}`,
-      "info",
+      "info"
     );
   }
 
   // Toggle Just Lift mode UI for Echo mode
   toggleEchoJustLiftMode() {
     const echoJustLiftCheckbox = document.getElementById(
-      "echoJustLiftCheckbox",
+      "echoJustLiftCheckbox"
     );
     const targetRepsInput = document.getElementById("targetReps");
 
@@ -3954,7 +4193,8 @@ class VitruvianApp {
 
   updateRepCounters() {
     // Update warmup counter
-    const warmupEl = this._warmupCounterEl || document.getElementById("warmupCounter");
+    const warmupEl =
+      this._warmupCounterEl || document.getElementById("warmupCounter");
     if (warmupEl) {
       this._warmupCounterEl = warmupEl;
       if (this.currentWorkout) {
@@ -3965,7 +4205,8 @@ class VitruvianApp {
     }
 
     // Update working reps counter
-    const workingEl = this._workingCounterEl || document.getElementById("workingCounter");
+    const workingEl =
+      this._workingCounterEl || document.getElementById("workingCounter");
     if (workingEl) {
       this._workingCounterEl = workingEl;
       if (this.currentWorkout) {
@@ -4006,11 +4247,11 @@ class VitruvianApp {
       if (this.minRepPosARange) {
         const minRangeMinPct = Math.min(
           (this.minRepPosARange.min / this.maxPos) * 100,
-          100,
+          100
         );
         const minRangeMaxPct = Math.min(
           (this.minRepPosARange.max / this.maxPos) * 100,
-          100,
+          100
         );
         const bandHeight = minRangeMaxPct - minRangeMinPct;
 
@@ -4022,11 +4263,11 @@ class VitruvianApp {
       if (this.maxRepPosARange) {
         const maxRangeMinPct = Math.min(
           (this.maxRepPosARange.min / this.maxPos) * 100,
-          100,
+          100
         );
         const maxRangeMaxPct = Math.min(
           (this.maxRepPosARange.max / this.maxPos) * 100,
-          100,
+          100
         );
         const bandHeight = maxRangeMaxPct - maxRangeMinPct;
 
@@ -4056,11 +4297,11 @@ class VitruvianApp {
       if (this.minRepPosBRange) {
         const minRangeMinPct = Math.min(
           (this.minRepPosBRange.min / this.maxPos) * 100,
-          100,
+          100
         );
         const minRangeMaxPct = Math.min(
           (this.minRepPosBRange.max / this.maxPos) * 100,
-          100,
+          100
         );
         const bandHeight = minRangeMaxPct - minRangeMinPct;
 
@@ -4072,11 +4313,11 @@ class VitruvianApp {
       if (this.maxRepPosBRange) {
         const maxRangeMinPct = Math.min(
           (this.maxRepPosBRange.min / this.maxPos) * 100,
-          100,
+          100
         );
         const maxRangeMaxPct = Math.min(
           (this.maxRepPosBRange.max / this.maxPos) * 100,
-          100,
+          100
         );
         const bandHeight = maxRangeMaxPct - maxRangeMinPct;
 
@@ -4093,10 +4334,8 @@ class VitruvianApp {
   }
 
   getCableRange(cable) {
-    const min =
-      cable === "A" ? this.minRepPosA : this.minRepPosB;
-    const max =
-      cable === "A" ? this.maxRepPosA : this.maxRepPosB;
+    const min = cable === "A" ? this.minRepPosA : this.minRepPosB;
+    const max = cable === "A" ? this.maxRepPosA : this.maxRepPosB;
 
     if (!Number.isFinite(min) || !Number.isFinite(max)) {
       return null;
@@ -4171,6 +4410,9 @@ class VitruvianApp {
     this.maxRepPosBRange = null;
     this.autoStopStartTime = null;
     this.isJustLiftMode = false;
+    this.resistanceBandsActive = false;
+    this.resistanceBandsBaseWeight = 0;
+    this.resistanceBandsLastUpdate = 0;
     this.lastTopCounter = undefined;
     this.updateRepCounters();
     this.updateCurrentSetLabel();
@@ -4324,17 +4566,24 @@ class VitruvianApp {
     // Personal records track the heaviest load on any single cable during a set.
     let peak = Number(workout.cablePeakKg);
     const analysis = this.ensurePhaseAnalysis(workout);
-    if (analysis?.hasReps && Number.isFinite(analysis.maxConcentricKg) && analysis.maxConcentricKg > 0) {
+    if (
+      analysis?.hasReps &&
+      Number.isFinite(analysis.maxConcentricKg) &&
+      analysis.maxConcentricKg > 0
+    ) {
       peak = analysis.maxConcentricKg;
     }
     if (!Number.isFinite(peak) || peak <= 0) {
       peak = 0;
 
-      if (Array.isArray(workout.movementData) && workout.movementData.length > 0) {
+      if (
+        Array.isArray(workout.movementData) &&
+        workout.movementData.length > 0
+      ) {
         for (const point of workout.movementData) {
           const cablePeak = Math.max(
             Number(point.loadA) || 0,
-            Number(point.loadB) || 0,
+            Number(point.loadB) || 0
           );
           if (cablePeak > peak) {
             peak = cablePeak;
@@ -4376,7 +4625,9 @@ class VitruvianApp {
           ? new Date(record.timestamp).getTime()
           : null;
         const workoutTimestamp = this.getWorkoutTimestamp(excludeWorkout);
-        const workoutTime = workoutTimestamp ? workoutTimestamp.getTime() : null;
+        const workoutTime = workoutTimestamp
+          ? workoutTimestamp.getTime()
+          : null;
         const epsilon = 0.0001;
         const workoutPeak = this.calculateTotalLoadPeakKg(excludeWorkout);
 
@@ -4436,7 +4687,11 @@ class VitruvianApp {
 
     const baseIdentity = this.getWorkoutIdentityInfo(this.currentWorkout);
     const identity = this.isEchoWorkout(this.currentWorkout)
-      ? this.getEchoPhaseIdentity(baseIdentity, "concentric", this.currentWorkout) || baseIdentity
+      ? this.getEchoPhaseIdentity(
+          baseIdentity,
+          "concentric",
+          this.currentWorkout
+        ) || baseIdentity
       : baseIdentity;
     if (identity) {
       this.currentWorkout.identityKey = identity.key;
@@ -4450,7 +4705,11 @@ class VitruvianApp {
     }
     if (this.isEchoWorkout(this.currentWorkout)) {
       this.currentWorkout.echoEccentricIdentity =
-        this.getEchoPhaseIdentity(baseIdentity, "eccentric", this.currentWorkout) || null;
+        this.getEchoPhaseIdentity(
+          baseIdentity,
+          "eccentric",
+          this.currentWorkout
+        ) || null;
     } else {
       this.currentWorkout.echoEccentricIdentity = null;
     }
@@ -4474,7 +4733,7 @@ class VitruvianApp {
       workout?.exerciseIdNew ??
         workout?.planExerciseIdNew ??
         workout?.builderMeta?.exerciseIdNew ??
-        workout?.builderMeta?.exerciseNumericId,
+        workout?.builderMeta?.exerciseNumericId
     );
     const setName =
       typeof workout.setName === "string" && workout.setName.trim().length > 0
@@ -4495,7 +4754,10 @@ class VitruvianApp {
       };
     }
     if (setName) {
-      return { key: `set:${setName.toLowerCase()}`, label: addEchoSuffix(setName) };
+      return {
+        key: `set:${setName.toLowerCase()}`,
+        label: addEchoSuffix(setName),
+      };
     }
 
     const mode =
@@ -4630,7 +4892,10 @@ class VitruvianApp {
       const parsed = JSON.parse(raw);
       const entries = Array.isArray(parsed)
         ? parsed
-        : Object.keys(parsed || {}).map((key) => ({ key, ...(parsed[key] || {}) }));
+        : Object.keys(parsed || {}).map((key) => ({
+            key,
+            ...(parsed[key] || {}),
+          }));
 
       const records = {};
       for (const entry of entries) {
@@ -4652,7 +4917,7 @@ class VitruvianApp {
 
     try {
       const raw = window.localStorage.getItem(
-        "vitruvian.personalRecords.syncState",
+        "vitruvian.personalRecords.syncState"
       );
       if (!raw) {
         return { dirty: false, pendingDropboxSync: false };
@@ -4679,7 +4944,7 @@ class VitruvianApp {
         JSON.stringify({
           dirty: !!this._personalRecordsDirty,
           pendingDropboxSync: !!this._pendingPersonalRecordsDropboxSync,
-        }),
+        })
       );
     } catch {
       // Ignore persistence errors (e.g., private browsing)
@@ -4704,7 +4969,7 @@ class VitruvianApp {
     try {
       window.localStorage.setItem(
         "vitruvian.personalRecords",
-        JSON.stringify(this.personalRecords || {}),
+        JSON.stringify(this.personalRecords || {})
       );
     } catch {
       // Ignore persistence errors (e.g., private browsing)
@@ -4754,7 +5019,7 @@ class VitruvianApp {
     return Object.values(source)
       .map((record) => ({ ...record }))
       .sort((a, b) =>
-        a.label.localeCompare(b.label, undefined, { sensitivity: "base" }),
+        a.label.localeCompare(b.label, undefined, { sensitivity: "base" })
       );
   }
 
@@ -4820,10 +5085,7 @@ class VitruvianApp {
     for (const workout of sorted) {
       const timestamp = this.getWorkoutTimestamp(workout);
       const exerciseName =
-        workout._exportIdentityLabel ||
-        workout.setName ||
-        workout.mode ||
-        "";
+        workout._exportIdentityLabel || workout.setName || workout.mode || "";
       const weight = Number.isFinite(workout.weightKg)
         ? this.formatWeightValue(workout.weightKg)
         : "";
@@ -4835,9 +5097,12 @@ class VitruvianApp {
         ? this.formatWeightValue(peak)
         : "";
       let durationSeconds = "";
-      if (workout.startTime instanceof Date && workout.endTime instanceof Date) {
+      if (
+        workout.startTime instanceof Date &&
+        workout.endTime instanceof Date
+      ) {
         durationSeconds = Math.round(
-          (workout.endTime.getTime() - workout.startTime.getTime()) / 1000,
+          (workout.endTime.getTime() - workout.startTime.getTime()) / 1000
         ).toString();
       }
       const movementPoints = Array.isArray(workout.movementData)
@@ -4845,7 +5110,8 @@ class VitruvianApp {
         : 0;
       const isPR =
         workout._exportIdentityLabel && workout._exportIsPR ? "Yes" : "No";
-      const planName = typeof workout.planName === "string" ? workout.planName : "";
+      const planName =
+        typeof workout.planName === "string" ? workout.planName : "";
       const exerciseId = this.getWorkoutExerciseId(workout) || "";
       const totalLoadKg = this.deriveTotalLoadKg(workout);
       const totalLoadDisplay = Number.isFinite(totalLoadKg)
@@ -4907,8 +5173,7 @@ class VitruvianApp {
     const header = safeRows[0] || [];
     const totalRows = safeRows.length;
     const dateColumns = [0];
-    const prColumnIndex =
-      header.findIndex((value) => value === "Is PR");
+    const prColumnIndex = header.findIndex((value) => value === "Is PR");
     const highlightColumns =
       prColumnIndex >= 0
         ? [
@@ -4983,7 +5248,7 @@ class VitruvianApp {
       const worksheet = this.buildSheetJsWorksheet(
         rows,
         dateColumns,
-        highlightColumns,
+        highlightColumns
       );
       xlsx.utils.book_append_sheet(workbook, worksheet, sheetName);
       if (sheetName.toLowerCase().startsWith("workout data")) {
@@ -5097,9 +5362,8 @@ class VitruvianApp {
       return;
     }
     const columnCount = rows.reduce(
-      (max, row) =>
-        Array.isArray(row) ? Math.max(max, row.length) : max,
-      0,
+      (max, row) => (Array.isArray(row) ? Math.max(max, row.length) : max),
+      0
     );
     if (columnCount === 0) {
       return;
@@ -5208,7 +5472,8 @@ class VitruvianApp {
 
     const baseIdentity = this.getWorkoutIdentityInfo(workout);
     const identity = this.isEchoWorkout(workout)
-      ? this.getEchoPhaseIdentity(baseIdentity, "concentric", workout) || baseIdentity
+      ? this.getEchoPhaseIdentity(baseIdentity, "concentric", workout) ||
+        baseIdentity
       : baseIdentity;
     if (!identity) {
       this.clearPersonalRecordCandidate();
@@ -5231,12 +5496,16 @@ class VitruvianApp {
       identity,
       targetWeightKg,
       timestamp,
-      { reason: options.reason || "workout-complete" },
+      { reason: options.reason || "workout-complete" }
     );
 
     if (this.isEchoWorkout(workout)) {
       const analysis = this.ensurePhaseAnalysis(workout);
-      const eccIdentity = this.getEchoPhaseIdentity(baseIdentity, "eccentric", workout);
+      const eccIdentity = this.getEchoPhaseIdentity(
+        baseIdentity,
+        "eccentric",
+        workout
+      );
       if (
         analysis &&
         eccIdentity &&
@@ -5247,7 +5516,7 @@ class VitruvianApp {
           eccIdentity,
           analysis.maxEccentricKg,
           timestamp,
-          { reason: "echo-workout-complete" },
+          { reason: "echo-workout-complete" }
         );
       }
     }
@@ -5328,7 +5597,9 @@ class VitruvianApp {
     }
 
     if (!options.skipDropboxSync) {
-      this.queuePersonalRecordsDropboxSync(options.reason || "personal-record-update");
+      this.queuePersonalRecordsDropboxSync(
+        options.reason || "personal-record-update"
+      );
     }
 
     return true;
@@ -5356,7 +5627,10 @@ class VitruvianApp {
       const existingMs =
         existing.timestamp instanceof Date ? existing.timestamp.getTime() : 0;
 
-      if (delta > epsilon || (Math.abs(delta) <= epsilon && tsMs > existingMs)) {
+      if (
+        delta > epsilon ||
+        (Math.abs(delta) <= epsilon && tsMs > existingMs)
+      ) {
         bestByIdentity.set(identity.key, { identity, weightKg, timestamp });
       }
     };
@@ -5372,12 +5646,24 @@ class VitruvianApp {
         const analysis = this.ensurePhaseAnalysis(workout);
         if (analysis) {
           const concIdentity =
-            this.getEchoPhaseIdentity(identity, "concentric", workout) || identity;
-          if (Number.isFinite(analysis.maxConcentricKg) && analysis.maxConcentricKg > 0) {
+            this.getEchoPhaseIdentity(identity, "concentric", workout) ||
+            identity;
+          if (
+            Number.isFinite(analysis.maxConcentricKg) &&
+            analysis.maxConcentricKg > 0
+          ) {
             registerBest(concIdentity, analysis.maxConcentricKg, timestamp);
           }
-          const eccIdentity = this.getEchoPhaseIdentity(identity, "eccentric", workout);
-          if (eccIdentity && Number.isFinite(analysis.maxEccentricKg) && analysis.maxEccentricKg > 0) {
+          const eccIdentity = this.getEchoPhaseIdentity(
+            identity,
+            "eccentric",
+            workout
+          );
+          if (
+            eccIdentity &&
+            Number.isFinite(analysis.maxEccentricKg) &&
+            analysis.maxEccentricKg > 0
+          ) {
             registerBest(eccIdentity, analysis.maxEccentricKg, timestamp);
           }
         }
@@ -5401,7 +5687,7 @@ class VitruvianApp {
         {
           skipDropboxSync: true,
           skipCacheSave: true,
-        },
+        }
       );
       if (applied) {
         updated = true;
@@ -5490,13 +5776,15 @@ class VitruvianApp {
       }
 
       const timestamp = this.getWorkoutTimestamp(workout);
-      const isoTimestamp = timestamp instanceof Date
-        ? timestamp.toISOString()
-        : new Date(timestamp || Date.now()).toISOString();
+      const isoTimestamp =
+        timestamp instanceof Date
+          ? timestamp.toISOString()
+          : new Date(timestamp || Date.now()).toISOString();
 
       const isEcho = this.isEchoWorkout(workout);
       const concentricIdentity = isEcho
-        ? this.getEchoPhaseIdentity(baseIdentity, "concentric", workout) || baseIdentity
+        ? this.getEchoPhaseIdentity(baseIdentity, "concentric", workout) ||
+          baseIdentity
         : baseIdentity;
 
       const peakKg = this.calculateTotalLoadPeakKg(workout);
@@ -5504,7 +5792,11 @@ class VitruvianApp {
 
       if (isEcho) {
         const analysis = this.ensurePhaseAnalysis(workout);
-        const eccIdentity = this.getEchoPhaseIdentity(baseIdentity, "eccentric", workout);
+        const eccIdentity = this.getEchoPhaseIdentity(
+          baseIdentity,
+          "eccentric",
+          workout
+        );
         const eccPeakKg = analysis ? Number(analysis.maxEccentricKg) : NaN;
         updateRecord(eccIdentity, eccPeakKg, isoTimestamp);
       }
@@ -5552,7 +5844,10 @@ class VitruvianApp {
           ? new Date(existing.timestamp).getTime()
           : 0;
 
-        if (delta > epsilon || (Math.abs(delta) <= epsilon && normalizedTime > existingTime)) {
+        if (
+          delta > epsilon ||
+          (Math.abs(delta) <= epsilon && normalizedTime > existingTime)
+        ) {
           this.personalRecords[normalized.key] = normalized;
           merged = true;
         }
@@ -5564,15 +5859,17 @@ class VitruvianApp {
 
       if (!options.silent && records.length > 0) {
         this.addLogEntry(
-          `Loaded ${records.length} personal record${records.length === 1 ? "" : "s"} from Dropbox`,
-          "success",
+          `Loaded ${records.length} personal record${
+            records.length === 1 ? "" : "s"
+          } from Dropbox`,
+          "success"
         );
       }
     } catch (error) {
       if (!options.silent) {
         this.addLogEntry(
           `Failed to load personal records from Dropbox: ${error.message}`,
-          "error",
+          "error"
         );
       }
     }
@@ -5620,7 +5917,7 @@ class VitruvianApp {
       if (!silent) {
         this.addLogEntry(
           `Failed to sync personal records: ${error.message}`,
-          "error",
+          "error"
         );
       }
     } finally {
@@ -5653,7 +5950,7 @@ class VitruvianApp {
     try {
       localStorage.setItem(
         "vitruvian.sidebar.collapsed",
-        collapsed ? "true" : "false",
+        collapsed ? "true" : "false"
       );
     } catch {
       // Ignore storage errors silently
@@ -5692,7 +5989,7 @@ class VitruvianApp {
     if (document.body) {
       document.body.classList.toggle(
         "sidebar-collapsed",
-        isDesktop && this.sidebarCollapsed,
+        isDesktop && this.sidebarCollapsed
       );
       if (isDesktop || !sidebar.classList.contains("open")) {
         document.body.classList.remove("sidebar-open");
@@ -5716,7 +6013,9 @@ class VitruvianApp {
     let iconClass;
     if (isDesktop) {
       label = this.sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar";
-      iconClass = this.sidebarCollapsed ? "bi bi-chevron-right" : "bi bi-chevron-left";
+      iconClass = this.sidebarCollapsed
+        ? "bi bi-chevron-right"
+        : "bi bi-chevron-left";
     } else {
       const isOpen = sidebar?.classList.contains("open");
       label = isOpen ? "Close sidebar" : "Open sidebar";
@@ -5734,7 +6033,7 @@ class VitruvianApp {
 
   isPortraitTabletLayout() {
     return window.matchMedia(
-      "(orientation: portrait) and (min-width: 769px) and (max-width: 1024px)",
+      "(orientation: portrait) and (min-width: 769px) and (max-width: 1024px)"
     ).matches;
   }
 
@@ -5775,13 +6074,17 @@ class VitruvianApp {
     const epsilon = 0.0001;
     const isNewPR = currentPeakKg > priorBestKg + epsilon;
     const matchedPR =
-      !isNewPR && Math.abs(currentPeakKg - priorBestKg) <= epsilon && priorBestKg > 0;
+      !isNewPR &&
+      Math.abs(currentPeakKg - priorBestKg) <= epsilon &&
+      priorBestKg > 0;
 
     const bestKg = Math.max(currentPeakKg, priorBestKg);
-    const deltaKg = priorBestKg > 0 ? currentPeakKg - priorBestKg : currentPeakKg;
-    const deltaPct = priorBestKg > 0 && Number.isFinite(priorBestKg)
-      ? ((currentPeakKg - priorBestKg) / priorBestKg) * 100
-      : null;
+    const deltaKg =
+      priorBestKg > 0 ? currentPeakKg - priorBestKg : currentPeakKg;
+    const deltaPct =
+      priorBestKg > 0 && Number.isFinite(priorBestKg)
+        ? ((currentPeakKg - priorBestKg) / priorBestKg) * 100
+        : null;
     const bestDisplay = this.formatWeightWithUnit(bestKg);
     const currentDisplay = this.formatWeightWithUnit(currentPeakKg);
 
@@ -5795,7 +6098,7 @@ class VitruvianApp {
       banner.textContent = `New total load PR for ${identity.label}: ${bestDisplay}!`;
       this.addLogEntry(
         `New total load PR for ${identity.label}: ${bestDisplay}`,
-        "success",
+        "success"
       );
     } else if (matchedPR) {
       status = "matched";
@@ -5803,13 +6106,13 @@ class VitruvianApp {
       banner.textContent = `Matched total load PR for ${identity.label}: ${bestDisplay}`;
       this.addLogEntry(
         `Matched total load PR for ${identity.label}: ${bestDisplay}`,
-        "info",
+        "info"
       );
     } else {
       banner.textContent = `Total load PR for ${identity.label}: ${bestDisplay} (current set ${currentDisplay})`;
       this.addLogEntry(
         `Total load PR for ${identity.label} remains ${bestDisplay} (current set ${currentDisplay})`,
-        "info",
+        "info"
       );
     }
 
@@ -5847,10 +6150,13 @@ class VitruvianApp {
 
     const pageSize = this.getHistoryPageSize();
     const filteredEntries = this.getFilteredHistoryEntries();
-    const filteredIndex = filteredEntries.findIndex((entry) => entry.index === index);
-    const targetPage = filteredIndex >= 0
-      ? Math.floor(filteredIndex / pageSize) + 1
-      : Math.floor(index / pageSize) + 1;
+    const filteredIndex = filteredEntries.findIndex(
+      (entry) => entry.index === index
+    );
+    const targetPage =
+      filteredIndex >= 0
+        ? Math.floor(filteredIndex / pageSize) + 1
+        : Math.floor(index / pageSize) + 1;
     this.setHistoryPage(targetPage);
 
     this.selectedHistoryKey = newKey;
@@ -5860,15 +6166,18 @@ class VitruvianApp {
     this.chartManager.viewWorkout(workout);
 
     if (newKey !== previousKey) {
-      if (Array.isArray(workout.movementData) && workout.movementData.length > 0) {
+      if (
+        Array.isArray(workout.movementData) &&
+        workout.movementData.length > 0
+      ) {
         this.addLogEntry(
           "Selected workout ready to export via the Load History Export CSV button.",
-          "info",
+          "info"
         );
       } else {
         this.addLogEntry(
           "Selected workout has no detailed movement data available for export.",
-          "warning",
+          "warning"
         );
       }
     }
@@ -5878,7 +6187,7 @@ class VitruvianApp {
     if (options?.manual !== true) {
       this.addLogEntry(
         "Blocked non-manual request to export detailed workout CSV",
-        "warning",
+        "warning"
       );
       return;
     }
@@ -5899,14 +6208,17 @@ class VitruvianApp {
       return;
     }
 
-    this.addLogEntry(`Exporting detailed CSV for workout (${workout.movementData.length} data points)...`, "info");
+    this.addLogEntry(
+      `Exporting detailed CSV for workout (${workout.movementData.length} data points)...`,
+      "info"
+    );
 
     // Get unit conversion function
-    const toDisplayFn = this.weightUnit === "lb"
-      ? (kg) => kg * LB_PER_KG
-      : (kg) => kg;
+    const toDisplayFn =
+      this.weightUnit === "lb" ? (kg) => kg * LB_PER_KG : (kg) => kg;
 
-    this.dropboxManager.exportWorkoutDetailedCSV(workout, this.getUnitLabel(), toDisplayFn)
+    this.dropboxManager
+      .exportWorkoutDetailedCSV(workout, this.getUnitLabel(), toDisplayFn)
       .then(() => {
         this.addLogEntry("Detailed workout CSV exported to Dropbox", "success");
       })
@@ -5917,7 +6229,11 @@ class VitruvianApp {
   }
 
   async deleteWorkoutHistoryEntry(index, options = {}) {
-    if (!Number.isInteger(index) || index < 0 || index >= this.workoutHistory.length) {
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= this.workoutHistory.length
+    ) {
       this.addLogEntry("Invalid workout index", "error");
       return false;
     }
@@ -5932,9 +6248,15 @@ class VitruvianApp {
     const dropboxConnected = Boolean(this.dropboxManager?.isConnected);
 
     const descriptorParts = [];
-    if (typeof workout.setName === "string" && workout.setName.trim().length > 0) {
+    if (
+      typeof workout.setName === "string" &&
+      workout.setName.trim().length > 0
+    ) {
       descriptorParts.push(workout.setName.trim());
-    } else if (typeof workout.mode === "string" && workout.mode.trim().length > 0) {
+    } else if (
+      typeof workout.mode === "string" &&
+      workout.mode.trim().length > 0
+    ) {
       descriptorParts.push(workout.mode.trim());
     }
 
@@ -5956,13 +6278,19 @@ class VitruvianApp {
       }
     }
 
-    const descriptor = descriptorParts.length > 0 ? descriptorParts.join(" — ") : "workout";
+    const descriptor =
+      descriptorParts.length > 0 ? descriptorParts.join(" — ") : "workout";
 
     let confirmed = skipConfirm;
     if (!skipConfirm) {
-      if (typeof window !== "undefined" && typeof window.confirm === "function") {
+      if (
+        typeof window !== "undefined" &&
+        typeof window.confirm === "function"
+      ) {
         confirmed = window.confirm(
-          `Delete ${descriptor} from your workout history? This will remove the local entry${dropboxConnected ? " and delete the Dropbox backup" : ""}.`,
+          `Delete ${descriptor} from your workout history? This will remove the local entry${
+            dropboxConnected ? " and delete the Dropbox backup" : ""
+          }.`
         );
       } else {
         confirmed = true;
@@ -5977,7 +6305,10 @@ class VitruvianApp {
     let dropboxAttempted = false;
     let dropboxDeleted = false;
 
-    if (dropboxConnected && typeof this.dropboxManager.deleteWorkout === "function") {
+    if (
+      dropboxConnected &&
+      typeof this.dropboxManager.deleteWorkout === "function"
+    ) {
       dropboxAttempted = true;
       try {
         const result = await this.dropboxManager.deleteWorkout(workout);
@@ -5986,7 +6317,7 @@ class VitruvianApp {
         dropboxDeleted = false;
         this.addLogEntry(
           `Failed to delete Dropbox backup for ${descriptor}: ${error.message}`,
-          "error",
+          "error"
         );
       }
     }
@@ -6001,11 +6332,16 @@ class VitruvianApp {
       }
     }
 
-    const removedKey = Array.isArray(removed) && removed.length > 0
-      ? this.getWorkoutHistoryKey(removed[0])
-      : this.getWorkoutHistoryKey(workout);
+    const removedKey =
+      Array.isArray(removed) && removed.length > 0
+        ? this.getWorkoutHistoryKey(removed[0])
+        : this.getWorkoutHistoryKey(workout);
 
-    if (this.selectedHistoryKey !== null && removedKey !== null && removedKey === this.selectedHistoryKey) {
+    if (
+      this.selectedHistoryKey !== null &&
+      removedKey !== null &&
+      removedKey === this.selectedHistoryKey
+    ) {
       this.selectedHistoryKey = null;
     }
 
@@ -6035,7 +6371,7 @@ class VitruvianApp {
       } else {
         this.addLogEntry(
           `Dropbox backup for ${descriptor} was not found`,
-          "warning",
+          "warning"
         );
       }
     }
@@ -6048,7 +6384,8 @@ class VitruvianApp {
   }
 
   getHistoryPageSize() {
-    const baseSize = Number(this.historyPageSize) > 0 ? this.historyPageSize : 5;
+    const baseSize =
+      Number(this.historyPageSize) > 0 ? this.historyPageSize : 5;
     return this.isHistoryFilterActive() ? FILTERED_HISTORY_PAGE_SIZE : baseSize;
   }
 
@@ -6074,13 +6411,14 @@ class VitruvianApp {
     }
 
     return Array.from(options.values()).sort((a, b) =>
-      a.label.localeCompare(b.label),
+      a.label.localeCompare(b.label)
     );
   }
 
   getActiveHistoryFilterKey(history = this.workoutHistory) {
     const normalized =
-      typeof this.historyFilterKey === "string" && this.historyFilterKey.trim().length > 0
+      typeof this.historyFilterKey === "string" &&
+      this.historyFilterKey.trim().length > 0
         ? this.historyFilterKey.trim()
         : "all";
 
@@ -6136,7 +6474,9 @@ class VitruvianApp {
     const historyList = document.getElementById("historyList");
     if (!historyList) return;
 
-    const history = Array.isArray(this.workoutHistory) ? this.workoutHistory : [];
+    const history = Array.isArray(this.workoutHistory)
+      ? this.workoutHistory
+      : [];
     const filterOptions = this.getHistoryFilterOptions(history);
     const filteredEntries = this.getFilteredHistoryEntries(history);
     const pageSize = this.getHistoryPageSize();
@@ -6183,17 +6523,18 @@ class VitruvianApp {
             : "Adaptive";
         const hasTimingData = workout.startTime && workout.endTime;
         const peakKg = this.calculateTotalLoadPeakKg(workout);
-        const peakText = peakKg > 0
-          ? ` • Peak ${this.formatWeightWithUnit(peakKg)}`
-          : "";
-        const hasMovementData = workout.movementData && workout.movementData.length > 0;
+        const peakText =
+          peakKg > 0 ? ` • Peak ${this.formatWeightWithUnit(peakKg)}` : "";
+        const hasMovementData =
+          workout.movementData && workout.movementData.length > 0;
         const dataPointsText = hasMovementData
           ? ` • ${workout.movementData.length} data points`
           : "";
 
         const key = this.getWorkoutHistoryKey(workout);
         const isSelected =
-          (this.selectedHistoryKey !== null && key === this.selectedHistoryKey) ||
+          (this.selectedHistoryKey !== null &&
+            key === this.selectedHistoryKey) ||
           (this.selectedHistoryKey === null &&
             this.selectedHistoryIndex === index);
 
@@ -6203,7 +6544,9 @@ class VitruvianApp {
         }
 
         const buttonLabel = isSelected ? "📊 Viewing" : "📊 View Graph";
-        const buttonClass = isSelected ? "view-graph-btn active" : "view-graph-btn";
+        const buttonClass = isSelected
+          ? "view-graph-btn active"
+          : "view-graph-btn";
         const viewButtonHtml = hasTimingData
           ? `<button type="button" class="${buttonClass}" onclick="app.viewWorkoutOnGraph(${index})" title="View this workout on the graph">${buttonLabel}</button>`
           : "";
@@ -6220,7 +6563,11 @@ class VitruvianApp {
     <div class="history-item-title">
       ${workout.setName ? `${workout.setName}` : "Unnamed Set"}
       ${workout.mode ? ` — ${workout.mode}` : ""}
-      ${workout.setNumber && workout.setTotal ? ` (Set ${workout.setNumber}/${workout.setTotal})` : ""}
+      ${
+        workout.setNumber && workout.setTotal
+          ? ` (Set ${workout.setNumber}/${workout.setTotal})`
+          : ""
+      }
     </div>
     <div class="history-item-details">
       ${weightStr} • ${workout.reps} reps${peakText}${dataPointsText}
@@ -6231,7 +6578,8 @@ class VitruvianApp {
       .join("");
 
     if (
-      (this.selectedHistoryKey !== null || this.selectedHistoryIndex !== null) &&
+      (this.selectedHistoryKey !== null ||
+        this.selectedHistoryIndex !== null) &&
       !matchedSelection
     ) {
       this.selectedHistoryKey = null;
@@ -6246,22 +6594,30 @@ class VitruvianApp {
     this.updateExportButtonLabel();
   }
 
-  updateHistoryPaginationControls({ totalPages, filterOptions = [], totalHistoryCount = 0 }) {
+  updateHistoryPaginationControls({
+    totalPages,
+    filterOptions = [],
+    totalHistoryCount = 0,
+  }) {
     const paginationEl = document.getElementById("historyPagination");
     if (!paginationEl) {
       return;
     }
 
-    const hasHistory = Number.isFinite(totalHistoryCount) && totalHistoryCount > 0;
+    const hasHistory =
+      Number.isFinite(totalHistoryCount) && totalHistoryCount > 0;
     if (!hasHistory) {
       paginationEl.style.display = "none";
       paginationEl.innerHTML = "";
       return;
     }
 
-    const safePages = Number.isFinite(totalPages) && totalPages > 0 ? totalPages : 1;
-    const prevDisabledAttrs = this.historyPage <= 1 ? 'disabled aria-disabled="true"' : "";
-    const nextDisabledAttrs = this.historyPage >= safePages ? 'disabled aria-disabled="true"' : "";
+    const safePages =
+      Number.isFinite(totalPages) && totalPages > 0 ? totalPages : 1;
+    const prevDisabledAttrs =
+      this.historyPage <= 1 ? 'disabled aria-disabled="true"' : "";
+    const nextDisabledAttrs =
+      this.historyPage >= safePages ? 'disabled aria-disabled="true"' : "";
     const activeKey = this.getActiveHistoryFilterKey();
     const allLabel = Number.isFinite(totalHistoryCount)
       ? `All exercises (${totalHistoryCount})`
@@ -6271,7 +6627,9 @@ class VitruvianApp {
       `<option value="all">${escapeHtml(allLabel)}</option>`,
       ...filterOptions.map(
         (option) =>
-          `<option value="${escapeHtml(option.key)}">${escapeHtml(`${option.label} (${option.count})`)}</option>`,
+          `<option value="${escapeHtml(option.key)}">${escapeHtml(
+            `${option.label} (${option.count})`
+          )}</option>`
       ),
     ].join("");
 
@@ -6354,7 +6712,8 @@ class VitruvianApp {
     }
 
     return this.workoutHistory.findIndex(
-      (workout) => this.getWorkoutHistoryKey(workout) === this.selectedHistoryKey,
+      (workout) =>
+        this.getWorkoutHistoryKey(workout) === this.selectedHistoryKey
     );
   }
 
@@ -6366,7 +6725,8 @@ class VitruvianApp {
 
     const selectedIndex = this.getSelectedHistoryIndex();
     const hasSelection = selectedIndex >= 0;
-    const hasHistorySelection = hasSelection && this.selectedHistoryKey !== null;
+    const hasHistorySelection =
+      hasSelection && this.selectedHistoryKey !== null;
 
     exportBtn.textContent = hasSelection ? "Export Workout CSV" : "Export CSV";
     exportBtn.title = hasSelection
@@ -6376,10 +6736,7 @@ class VitruvianApp {
   }
 
   completeWorkout(options = {}) {
-    const {
-      reason = "complete",
-      skipPlanAdvance = false,
-    } = options;
+    const { reason = "complete", skipPlanAdvance = false } = options;
 
     const completedPlanEntry =
       this.planActive && this._activePlanEntry
@@ -6402,23 +6759,24 @@ class VitruvianApp {
         this.currentWorkout.startTime instanceof Date
           ? this.extractWorkoutMovementData(
               this.currentWorkout.startTime,
-              endTime,
+              endTime
             )
           : [];
 
       const workout = {
         mode: this.currentWorkout.mode,
         weightKg: this.currentWorkout.weightKg,
-        plannedWeightKg: Number.isFinite(
-          this.currentWorkout.originalWeightKg,
-        )
+        plannedWeightKg: Number.isFinite(this.currentWorkout.originalWeightKg)
           ? this.currentWorkout.originalWeightKg
           : this.currentWorkout.weightKg,
         reps: this.workingReps,
-        exerciseId: typeof this.currentWorkout.exerciseId === "string"
-          ? this.currentWorkout.exerciseId
-          : null,
-        exerciseIdNew: this.toNumericExerciseId(this.currentWorkout.exerciseIdNew),
+        exerciseId:
+          typeof this.currentWorkout.exerciseId === "string"
+            ? this.currentWorkout.exerciseId
+            : null,
+        exerciseIdNew: this.toNumericExerciseId(
+          this.currentWorkout.exerciseIdNew
+        ),
         timestamp: endTime,
         startTime: this.currentWorkout.startTime,
         warmupEndTime: this.currentWorkout.warmupEndTime,
@@ -6439,13 +6797,20 @@ class VitruvianApp {
         storedWorkout = this.addToWorkoutHistory(workout);
       }
 
-      const summaryWorkout = storedWorkout || this.normalizeWorkout({ ...workout });
+      const summaryWorkout =
+        storedWorkout || this.normalizeWorkout({ ...workout });
 
       if (!isSkipped) {
         if (movementData.length > 0) {
-          this.addLogEntry(`Captured ${movementData.length} movement data points`, "info");
+          this.addLogEntry(
+            `Captured ${movementData.length} movement data points`,
+            "info"
+          );
         } else {
-          this.addLogEntry("Warning: No movement data captured for this workout", "warning");
+          this.addLogEntry(
+            "Warning: No movement data captured for this workout",
+            "warning"
+          );
         }
       }
 
@@ -6469,12 +6834,18 @@ class VitruvianApp {
           .saveWorkout(workoutToPersist)
           .then(() => {
             // Store last backup timestamp
-            localStorage.setItem("vitruvian.dropbox.lastBackup", new Date().toISOString());
+            localStorage.setItem(
+              "vitruvian.dropbox.lastBackup",
+              new Date().toISOString()
+            );
             this.updateLastBackupDisplay();
             this.addLogEntry("Workout backed up to Dropbox", "success");
           })
           .catch((error) => {
-            this.addLogEntry(`Failed to auto-save to Dropbox: ${error.message}`, "error");
+            this.addLogEntry(
+              `Failed to auto-save to Dropbox: ${error.message}`,
+              "error"
+            );
           });
       }
 
@@ -6560,7 +6931,6 @@ class VitruvianApp {
       posB: point.posB,
     }));
   }
-
 
   // Get dynamic window size based on workout phase
   getWindowSize() {
@@ -6661,8 +7031,12 @@ class VitruvianApp {
           : 0;
 
       this.addLogEntry(
-        `Rep range updated: A[${this.minRepPosA || "?"}-${this.maxRepPosA || "?"}] (${rangeA}), B[${this.minRepPosB || "?"}-${this.maxRepPosB || "?"}] (${rangeB})`,
-        "info",
+        `Rep range updated: A[${this.minRepPosA || "?"}-${
+          this.maxRepPosA || "?"
+        }] (${rangeA}), B[${this.minRepPosB || "?"}-${
+          this.maxRepPosB || "?"
+        }] (${rangeB})`,
+        "info"
       );
     }
 
@@ -6721,7 +7095,7 @@ class VitruvianApp {
         this.autoStopStartTime = Date.now();
         this.addLogEntry(
           "Near bottom of range, starting auto-stop timer (5s)...",
-          "info",
+          "info"
         );
       }
 
@@ -6742,7 +7116,7 @@ class VitruvianApp {
         if (isEchoAutoStop) {
           this.addLogEntry(
             "Echo auto-stop triggered → advancing to the next set",
-            "success",
+            "success"
           );
           // Prevent additional auto-stop checks while the stop command is in flight
           this.isJustLiftMode = false;
@@ -6750,7 +7124,7 @@ class VitruvianApp {
         } else {
           this.addLogEntry(
             "Auto-stop triggered! Finishing workout...",
-            "success",
+            "success"
           );
           this.stopWorkout({ reason: autoStopReason });
         }
@@ -6848,7 +7222,7 @@ class VitruvianApp {
       document.addEventListener(
         "visibilitychange",
         this._boundAudioVisibilityChange,
-        false,
+        false
       );
     }
   }
@@ -6864,7 +7238,8 @@ class VitruvianApp {
     const handler = this._boundAudioUnlock;
 
     this._audioUnlockEvents.forEach((eventName) => {
-      const options = eventName === "touchstart" ? { passive: true } : undefined;
+      const options =
+        eventName === "touchstart" ? { passive: true } : undefined;
       window.addEventListener(eventName, handler, options);
     });
 
@@ -6968,7 +7343,9 @@ class VitruvianApp {
       }
       if (!this._audioContext) {
         try {
-          this._audioContext = new AudioContextClass({ latencyHint: "interactive" });
+          this._audioContext = new AudioContextClass({
+            latencyHint: "interactive",
+          });
         } catch {
           this._audioContext = new AudioContextClass();
         }
@@ -7004,7 +7381,7 @@ class VitruvianApp {
       document.addEventListener(
         "visibilitychange",
         this._boundWakeLockVisibilityChange,
-        false,
+        false
       );
     }
 
@@ -7056,7 +7433,10 @@ class VitruvianApp {
       return sentinel;
     } catch (error) {
       if (!options.silent) {
-        this.addLogEntry(`Wake Lock request failed: ${error.message}`, "warning");
+        this.addLogEntry(
+          `Wake Lock request failed: ${error.message}`,
+          "warning"
+        );
       }
       return null;
     }
@@ -7071,7 +7451,7 @@ class VitruvianApp {
       if (this._boundWakeLockRelease) {
         this._wakeLockSentinel.removeEventListener(
           "release",
-          this._boundWakeLockRelease,
+          this._boundWakeLockRelease
         );
       }
       await this._wakeLockSentinel.release();
@@ -7082,7 +7462,7 @@ class VitruvianApp {
       if (!options.silent) {
         this.addLogEntry(
           `Failed to release wake lock: ${error.message}`,
-          "warning",
+          "warning"
         );
       }
     } finally {
@@ -7117,10 +7497,7 @@ class VitruvianApp {
 
     oscillator.type = "triangle";
     oscillator.frequency.setValueAtTime(startFreq, now);
-    oscillator.frequency.exponentialRampToValueAtTime(
-      endFreq,
-      now + 0.4,
-    );
+    oscillator.frequency.exponentialRampToValueAtTime(endFreq, now + 0.4);
 
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(0.22, now + 0.05);
@@ -7153,11 +7530,7 @@ class VitruvianApp {
     const gain = context.createGain();
 
     const baseFrequency =
-      secondsRemaining === 1
-        ? 880
-        : secondsRemaining === 2
-          ? 720
-          : 560;
+      secondsRemaining === 1 ? 880 : secondsRemaining === 2 ? 720 : 560;
 
     oscillator.type = "square";
     oscillator.frequency.setValueAtTime(baseFrequency, now);
@@ -7274,8 +7647,10 @@ class VitruvianApp {
 
     // Log counters for debugging
     this.addLogEntry(
-      `Rep notification: top=${topCounter}, complete=${completeCounter}, pos=[${this.currentSample?.posA || "?"}, ${this.currentSample?.posB || "?"}]`,
-      "info",
+      `Rep notification: top=${topCounter}, complete=${completeCounter}, pos=[${
+        this.currentSample?.posA || "?"
+      }, ${this.currentSample?.posB || "?"}]`,
+      "info"
     );
 
     // Only process if we have a current sample and active workout
@@ -7301,12 +7676,12 @@ class VitruvianApp {
         // Reached top of range!
         this.addLogEntry(
           `TOP detected! Counter: ${this.lastTopCounter} -> ${topCounter}, pos=[${this.currentSample.posA}, ${this.currentSample.posB}]`,
-          "success",
+          "success"
         );
         this.playRepTopSound();
         this.recordTopPosition(
           this.currentSample.posA,
-          this.currentSample.posB,
+          this.currentSample.posB
         );
         this.lastTopCounter = topCounter;
 
@@ -7324,20 +7699,22 @@ class VitruvianApp {
             this.workingReps = Math.min(this.targetReps, this.workingReps + 1);
             this.addLogEntry(
               `Working rep ${this.workingReps}/${this.targetReps} counted at the top`,
-              "success",
+              "success"
             );
             this.updateRepCounters();
           }
           this.addLogEntry(
             "Reached top of final rep! Auto-completing workout...",
-            "success",
+            "success"
           );
           this._stopAtTopPending = true;
           this.stopWorkout({ reason: "stop-at-top", complete: false })
             .catch((error) => {
               this.addLogEntry(
-                `Failed to stop at top automatically: ${error?.message || error}`,
-                "error",
+                `Failed to stop at top automatically: ${
+                  error?.message || error
+                }`,
+                "error"
               );
             })
             .finally(() => {
@@ -7369,7 +7746,7 @@ class VitruvianApp {
       if (this._stopAtTopPending) {
         this.addLogEntry(
           "Stop-at-top pending; skipping bottom rep increment.",
-          "info",
+          "info"
         );
         this.lastRepCounter = completeCounter;
         return;
@@ -7378,11 +7755,11 @@ class VitruvianApp {
       // Rep completed! Record bottom position
       this.addLogEntry(
         `BOTTOM detected! Counter: ${this.lastRepCounter} -> ${completeCounter}, pos=[${this.currentSample.posA}, ${this.currentSample.posB}]`,
-        "success",
+        "success"
       );
       this.recordBottomPosition(
         this.currentSample.posA,
-        this.currentSample.posB,
+        this.currentSample.posB
       );
 
       const totalReps = this.warmupReps + this.workingReps + 1;
@@ -7392,11 +7769,15 @@ class VitruvianApp {
         this.warmupReps++;
         this.addLogEntry(
           `Warmup rep ${this.warmupReps}/${this.warmupTarget} complete`,
-          "success",
+          "success"
         );
 
         // Record when warmup ends (last warmup rep complete)
-        if (this.warmupReps === this.warmupTarget && this.currentWorkout && !this.currentWorkout.warmupEndTime) {
+        if (
+          this.warmupReps === this.warmupTarget &&
+          this.currentWorkout &&
+          !this.currentWorkout.warmupEndTime
+        ) {
           this.currentWorkout.warmupEndTime = new Date();
         }
       } else {
@@ -7406,12 +7787,12 @@ class VitruvianApp {
         if (this.targetReps > 0) {
           this.addLogEntry(
             `Working rep ${this.workingReps}/${this.targetReps} complete`,
-            "success",
+            "success"
           );
         } else {
           this.addLogEntry(
             `Working rep ${this.workingReps} complete`,
-            "success",
+            "success"
           );
         }
 
@@ -7426,7 +7807,7 @@ class VitruvianApp {
           // Complete immediately at bottom (default behavior)
           this.addLogEntry(
             "Target reps reached! Auto-completing workout...",
-            "success",
+            "success"
           );
           this.completeWorkout({ reason: "target-reps" });
         }
@@ -7441,7 +7822,7 @@ class VitruvianApp {
   async connect() {
     if (!navigator.bluetooth) {
       alert(
-        "Web Bluetooth is not supported in this browser. Please use Chrome, Edge, or Opera.",
+        "Web Bluetooth is not supported in this browser. Please use Chrome, Edge, or Opera."
       );
       return;
     }
@@ -7490,7 +7871,11 @@ class VitruvianApp {
   }
 
   async stopWorkout(options = {}) {
-    const { reason = "user", complete = true, skipPlanAdvance = false } = options;
+    const {
+      reason = "user",
+      complete = true,
+      skipPlanAdvance = false,
+    } = options;
 
     try {
       if (this.device) {
@@ -7530,15 +7915,57 @@ class VitruvianApp {
       const weightInput = document.getElementById("weight");
       const repsInput = document.getElementById("reps");
       const justLiftCheckbox = document.getElementById("justLiftCheckbox");
+      const resistanceBandsCheckbox = document.getElementById(
+        "resistanceBandsToggle"
+      );
       const progressionInput = document.getElementById("progression");
+      const resistanceBandWeightInput = document.getElementById(
+        "resistanceBandWeightInput"
+      );
 
       const baseMode = parseInt(modeSelect.value);
       const perCableDisplay = parseFloat(weightInput.value);
       const isJustLift = justLiftCheckbox.checked;
+
+      const planIndex = Number.isInteger(this.planCursor?.index)
+        ? this.planCursor.index
+        : null;
+      const currentPlanItem =
+        this.planActive && planIndex !== null
+          ? this.planItems?.[planIndex] || null
+          : null;
+
+      const isResistanceBands =
+        (resistanceBandsCheckbox && resistanceBandsCheckbox.checked) ||
+        (currentPlanItem && !!currentPlanItem.resistanceBands);
+
+      let resistanceBandWeight = 0;
+      if (isResistanceBands) {
+        if (currentPlanItem) {
+          resistanceBandWeight =
+            Number(currentPlanItem.resistanceBandWeight) ||
+            Number(currentPlanItem.bandWeight) ||
+            0;
+        } else if (resistanceBandWeightInput) {
+          // Convert from display unit to kg
+          const rawValue = parseFloat(resistanceBandWeightInput.value);
+          resistanceBandWeight = this.convertDisplayToKg(rawValue);
+          console.log(`[Debug] Band Input: ${rawValue}, Unit: ${this.weightUnit}, Converted Kg: ${resistanceBandWeight}`);
+        }
+        if (isNaN(resistanceBandWeight) || resistanceBandWeight < 0) {
+          resistanceBandWeight = 0;
+        }
+      }
+
       const reps = isJustLift ? 0 : parseInt(repsInput.value);
       const progressionDisplay = parseFloat(progressionInput.value);
 
-      const perCableKg = this.convertDisplayToKg(perCableDisplay);
+      let perCableKg = this.convertDisplayToKg(perCableDisplay);
+
+      // If running a plan, use the exact weight from the plan item
+      if (currentPlanItem && Number.isFinite(currentPlanItem.perCableKg)) {
+        perCableKg = currentPlanItem.perCableKg;
+      }
       const progressionKg = this.convertDisplayToKg(progressionDisplay);
 
       // Validate inputs
@@ -7564,7 +7991,7 @@ class VitruvianApp {
         progressionKg > 3
       ) {
         alert(
-          `Please enter a valid progression (${this.getProgressionRangeText()})`,
+          `Please enter a valid progression (${this.getProgressionRangeText()})`
         );
         return;
       }
@@ -7592,6 +8019,10 @@ class VitruvianApp {
       this.warmupTarget = 3; // Programs always use 3 warmup reps
       this.targetReps = reps;
       this.isJustLiftMode = isJustLift;
+      this.resistanceBandsActive = isResistanceBands;
+      this.resistanceBandsBaseWeight = perCableKg;
+      this.resistanceBandsWeight = resistanceBandWeight;
+      this.resistanceBandsLastUpdate = 0;
       this.lastRepCounter = undefined;
       this.lastTopCounter = undefined;
 
@@ -7602,21 +8033,17 @@ class VitruvianApp {
         ? `Just Lift (${ProgramModeNames[baseMode]})`
         : ProgramModeNames[baseMode];
 
-      const planIndex = Number.isInteger(this.planCursor?.index)
-        ? this.planCursor.index
+      const activePlanName = this.planActive
+        ? this.getActivePlanDisplayName()
         : null;
-      const planItem =
-        this.planActive && planIndex !== null
-          ? this.planItems?.[planIndex] || null
-          : null;
-      const activePlanName = this.planActive ? this.getActivePlanDisplayName() : null;
       const planName =
         typeof activePlanName === "string" && activePlanName.trim().length > 0
           ? activePlanName.trim()
           : null;
-      const planExerciseId = this.getPlanExerciseId(planItem);
-      const planExerciseNumericId = this.getPlanExerciseNumericId(planItem);
-      const cableCount = this.getPlanCableCount(planItem);
+      const planExerciseId = this.getPlanExerciseId(currentPlanItem);
+      const planExerciseNumericId =
+        this.getPlanExerciseNumericId(currentPlanItem);
+      const cableCount = this.getPlanCableCount(currentPlanItem);
       const totalLoadKg = Number.isFinite(perCableKg)
         ? perCableKg * cableCount
         : null;
@@ -7630,11 +8057,13 @@ class VitruvianApp {
         startTime: null,
         warmupEndTime: null,
         endTime: null,
-        setName: planItem?.name || null,
+        setName: currentPlanItem?.name || null,
         setNumber:
-          this.planActive && planItem ? this.planCursor?.set ?? null : null,
-        setTotal: planItem?.sets ?? null,
-        itemType: planItem?.type || "exercise",
+          this.planActive && currentPlanItem
+            ? this.planCursor?.set ?? null
+            : null,
+        setTotal: currentPlanItem?.sets ?? null,
+        itemType: currentPlanItem?.type || "exercise",
         planName,
         exerciseId: planExerciseId,
         exerciseIdNew: planExerciseNumericId,
@@ -7654,7 +8083,33 @@ class VitruvianApp {
       this._lastTargetSyncError = null;
       this._lastWeightSyncError = null;
 
-      await this.device.startProgram(params);
+      if (isResistanceBands) {
+        const curveType = document.getElementById("resistanceBandCurveInput")?.value || "linear";
+        let linearC1 = 0;
+        let squareC2 = 0;
+
+        if (curveType === "exponential") {
+            squareC2 = resistanceBandWeight;
+        } else {
+            linearC1 = resistanceBandWeight;
+        }
+
+        // Use native Regular/Bands mode (0x4F)
+        await this.device.startRegular({
+          reps: reps,
+          spotter: 0, // TODO: Expose spotter?
+          concentric: perCableKg,
+          eccentric: perCableKg, // Same as concentric for now
+          progression: progressionKg,
+          linearC1: linearC1,
+          squareC2: squareC2,
+          displayUnit: this.getUnitLabel(),
+          perCableDisplay: this.convertKgToDisplay(perCableKg),
+        });
+      } else {
+        // Use standard Activation mode (0x04)
+        await this.device.startProgram(params);
+      }
 
       // Update stop button state
       this.updateStopButtonState();
@@ -7676,7 +8131,7 @@ class VitruvianApp {
       const eccentricInput = document.getElementById("eccentric");
       const targetInput = document.getElementById("targetReps");
       const echoJustLiftCheckbox = document.getElementById(
-        "echoJustLiftCheckbox",
+        "echoJustLiftCheckbox"
       );
 
       const level = parseInt(levelSelect.value) - 1; // Convert to 0-indexed
@@ -7731,7 +8186,9 @@ class VitruvianApp {
         this.planActive && planIndex !== null
           ? this.planItems?.[planIndex] || null
           : null;
-      const activePlanName = this.planActive ? this.getActivePlanDisplayName() : null;
+      const activePlanName = this.planActive
+        ? this.getActivePlanDisplayName()
+        : null;
       const planName =
         typeof activePlanName === "string" && activePlanName.trim().length > 0
           ? activePlanName.trim()
@@ -7791,23 +8248,26 @@ class VitruvianApp {
      PLAN — DATA HELPERS
      ========================= */
 
-  getUnitLabelShort() { return this.getUnitLabel(); } // alias for UI labels
+  getUnitLabelShort() {
+    return this.getUnitLabel();
+  } // alias for UI labels
 
   // Make an empty Exercise row
   makeExerciseRow() {
     return {
       type: "exercise",
       name: "Untitled Exercise",
-      mode: ProgramMode.OLD_SCHOOL,        // numeric mode
-      perCableKg: 10,                      // stored as kg
+      mode: ProgramMode.OLD_SCHOOL, // numeric mode
+      perCableKg: 10, // stored as kg
       reps: 10,
       sets: 3,
       restSec: 60,
       cables: 2,
       justLift: false,
+      resistanceBands: false,
       stopAtTop: false,
-      progressionKg: 0,                    // reuse progression logic if desired
-      intensity: "none",                   // intensity technique (none|dropset|restpause|slownegatives)
+      progressionKg: 0, // reuse progression logic if desired
+      intensity: "none", // intensity technique (none|dropset|restpause|slownegatives)
     };
   }
 
@@ -7816,7 +8276,7 @@ class VitruvianApp {
     return {
       type: "echo",
       name: "Echo Block",
-      level: EchoLevel.HARD,  // numeric 0..3
+      level: EchoLevel.HARD, // numeric 0..3
       eccentricPct: 100,
       targetReps: 2,
       sets: 3,
@@ -7857,7 +8317,7 @@ class VitruvianApp {
       if (weightInput) {
         weightInput.value = this.formatWeightValue(
           perCableKg,
-          this.getWeightInputDecimals(),
+          this.getWeightInputDecimals()
         );
         this._weightInputKg = perCableKg;
       }
@@ -7867,18 +8327,33 @@ class VitruvianApp {
       if (progressionInput) {
         progressionInput.value = this.formatWeightValue(
           item.progressionKg,
-          this.getProgressionInputDecimals(),
+          this.getProgressionInputDecimals()
         );
       }
       if (justLiftCheckbox) {
         justLiftCheckbox.checked = !!item.justLift;
         this.toggleJustLiftMode();
       }
+
+      const resistanceBandsCheckbox = document.getElementById("resistanceBandsToggle");
+      const resistanceBandWeightInput = document.getElementById("resistanceBandWeightInput");
+
+      if (resistanceBandsCheckbox) {
+        resistanceBandsCheckbox.checked = !!item.resistanceBands;
+        // Trigger change event to update visibility of weight input
+        resistanceBandsCheckbox.dispatchEvent(new Event('change'));
+      }
+
+      if (resistanceBandWeightInput) {
+        resistanceBandWeightInput.value = item.bandWeight || "";
+      }
     } else if (item.type === "echo") {
       const levelSelect = document.getElementById("echoLevel");
       const eccentricInput = document.getElementById("eccentric");
       const targetInput = document.getElementById("targetReps");
-      const echoJustLiftCheckbox = document.getElementById("echoJustLiftCheckbox");
+      const echoJustLiftCheckbox = document.getElementById(
+        "echoJustLiftCheckbox"
+      );
 
       if (levelSelect) {
         levelSelect.value = String((item.level ?? 0) + 1);
@@ -7974,8 +8449,8 @@ class VitruvianApp {
       typeof planItem.exerciseId === "string"
         ? planItem.exerciseId
         : typeof planItem.id === "string"
-          ? planItem.id
-          : planItem.builderMeta?.exerciseId;
+        ? planItem.id
+        : planItem.builderMeta?.exerciseId;
 
     if (typeof candidate === "string" && candidate.trim().length > 0) {
       return candidate.trim();
@@ -8064,9 +8539,10 @@ class VitruvianApp {
       return null;
     }
 
-    const progressionUnit = typeof item.progressionUnit === "string"
-      ? item.progressionUnit.trim().toUpperCase()
-      : null;
+    const progressionUnit =
+      typeof item.progressionUnit === "string"
+        ? item.progressionUnit.trim().toUpperCase()
+        : null;
 
     if (progressionUnit === "LBS") {
       return "lb";
@@ -8078,9 +8554,7 @@ class VitruvianApp {
 
     const rawWeight = item?.builderMeta?.setData?.weight;
     const parsedWeight =
-      typeof rawWeight === "string"
-        ? parseFloat(rawWeight)
-        : Number(rawWeight);
+      typeof rawWeight === "string" ? parseFloat(rawWeight) : Number(rawWeight);
     const perCableKg = Number(item?.perCableKg);
 
     if (Number.isFinite(parsedWeight) && Number.isFinite(perCableKg)) {
@@ -8127,10 +8601,7 @@ class VitruvianApp {
       const card = document.createElement("div");
       card.className = "plan-card";
 
-      const sectionTitle =
-        item.type === "exercise"
-          ? `Exercise`
-          : `Echo Mode`;
+      const sectionTitle = item.type === "exercise" ? `Exercise` : `Echo Mode`;
 
       const title = document.createElement("div");
       title.className = "plan-card__header";
@@ -8176,15 +8647,38 @@ class VitruvianApp {
       const toggleFields = `
         <div class="form-group plan-card__toggles">
           <label class="plan-card__toggle-option">
-            <input type="checkbox" ${item.justLift ? "checked" : ""} onchange="app.updatePlanField(${i}, 'justLift', this.checked)" />
+            <input type="checkbox" ${
+              item.justLift ? "checked" : ""
+            } onchange="app.updatePlanField(${i}, 'justLift', this.checked)" />
             <span>Just lift mode</span>
           </label>
           <label class="plan-card__toggle-option">
-            <input type="checkbox" ${item.stopAtTop ? "checked" : ""} onchange="app.updatePlanField(${i}, 'stopAtTop', this.checked)" />
+            <input type="checkbox" ${
+              item.stopAtTop ? "checked" : ""
+            } onchange="app.updatePlanField(${i}, 'stopAtTop', this.checked)" />
             <span>Stop at Top of final rep</span>
+          </label>
+          <label class="plan-card__toggle-option">
+            <input type="checkbox" ${
+              item.resistanceBands ? "checked" : ""
+            } onchange="app.updatePlanField(${i}, 'resistanceBands', this.checked)" />
+            <span>Resistance Bands</span>
           </label>
         </div>
       `;
+
+      const rbWeightValue = toAttrValue(
+        toNumberString(item.resistanceBandWeight || 0)
+      );
+      const rbWeightField = item.resistanceBands
+        ? `
+          <div class="form-group" style="margin-top: -10px; margin-bottom: 10px; margin-left: 28px;">
+            <label style="font-size: 0.9em;">Band Weight (at top)</label>
+            <input type="number" min="0" max="100" style="width: 100px;" value="${rbWeightValue}"
+              oninput="app.updatePlanField(${i}, 'resistanceBandWeight', parseFloat(this.value)||0)" />
+          </div>
+        `
+        : "";
 
       if (item.type === "exercise") {
         const modeOptions = [
@@ -8196,7 +8690,9 @@ class VitruvianApp {
         ]
           .map(
             ([val, label]) =>
-              `<option value="${toAttrValue(val)}" ${item.mode === val ? "selected" : ""}>${escapeHtml(label)}</option>`,
+              `<option value="${toAttrValue(val)}" ${
+                item.mode === val ? "selected" : ""
+              }>${escapeHtml(label)}</option>`
           )
           .join("");
 
@@ -8216,13 +8712,14 @@ class VitruvianApp {
           ? Math.min(2, Math.max(1, parsedCables))
           : "";
         const cablesValue = toAttrValue(
-          normalizedCables === "" ? "" : String(normalizedCables),
+          normalizedCables === "" ? "" : String(normalizedCables)
         );
 
         let progressionDisplayRaw = "";
         const numericProgressionKg = Number(item.progressionKg);
         if (Number.isFinite(numericProgressionKg)) {
-          const convertedProgression = this.convertKgToDisplay(numericProgressionKg);
+          const convertedProgression =
+            this.convertKgToDisplay(numericProgressionKg);
           progressionDisplayRaw = Number.isFinite(convertedProgression)
             ? convertedProgression.toFixed(this.getProgressionInputDecimals())
             : "";
@@ -8283,15 +8780,24 @@ class VitruvianApp {
               ></i>
             </label>
             <select onchange="app.updatePlanField(${i}, 'intensity', this.value)">
-              <option value="none" ${item.intensity === "none" ? "selected" : ""}>None (default)</option>
-              <option value="dropset" ${item.intensity === "dropset" ? "selected" : ""}>Dropset</option>
-              <option value="restpause" ${item.intensity === "restpause" ? "selected" : ""}>Rest-Pause</option>
-              <option value="slownegatives" ${item.intensity === "slownegatives" ? "selected" : ""}>Slow negatives</option>
+              <option value="none" ${
+                item.intensity === "none" ? "selected" : ""
+              }>None (default)</option>
+              <option value="dropset" ${
+                item.intensity === "dropset" ? "selected" : ""
+              }>Dropset</option>
+              <option value="restpause" ${
+                item.intensity === "restpause" ? "selected" : ""
+              }>Rest-Pause</option>
+              <option value="slownegatives" ${
+                item.intensity === "slownegatives" ? "selected" : ""
+              }>Slow negatives</option>
             </select>
           </div>
 
           ${restField}
           ${toggleFields}
+          ${rbWeightField}
         `;
       } else {
         // echo
@@ -8303,7 +8809,9 @@ class VitruvianApp {
         ]
           .map(
             ([val, label]) =>
-              `<option value="${toAttrValue(val)}" ${item.level === val ? "selected" : ""}>${escapeHtml(label)}</option>`,
+              `<option value="${toAttrValue(val)}" ${
+                item.level === val ? "selected" : ""
+              }>${escapeHtml(label)}</option>`
           )
           .join("");
 
@@ -8451,8 +8959,25 @@ class VitruvianApp {
 
   resetPlanToDefaults() {
     this.planItems = [
-      { ...this.makeExerciseRow(), name: "Back Squat", mode: ProgramMode.OLD_SCHOOL, perCableKg: 15, reps: 8, sets: 3, restSec: 90, stopAtTop: true },
-      { ...this.makeEchoRow(),    name: "Echo Finishers", level: EchoLevel.HARDER, eccentricPct: 120, targetReps: 2, sets: 2, restSec: 60 },
+      {
+        ...this.makeExerciseRow(),
+        name: "Back Squat",
+        mode: ProgramMode.OLD_SCHOOL,
+        perCableKg: 15,
+        reps: 8,
+        sets: 3,
+        restSec: 90,
+        stopAtTop: true,
+      },
+      {
+        ...this.makeEchoRow(),
+        name: "Echo Finishers",
+        level: EchoLevel.HARDER,
+        eccentricPct: 120,
+        targetReps: 2,
+        sets: 2,
+        restSec: 60,
+      },
     ];
     this.renderPlanUI();
   }
@@ -8474,6 +8999,10 @@ class VitruvianApp {
     const it = this.planItems[index];
     if (!it) return;
     it[key] = value;
+
+    if (key === 'resistanceBands') {
+      this.renderPlanUI();
+    }
     // If user toggled stopAtTop on an item, nothing live to do yet; applied when running that item.
   }
 
@@ -8495,7 +9024,10 @@ class VitruvianApp {
     }
 
     const planName = this._loadedPlanName;
-    const changed = this.ensurePlanItemsRepresentUnit(this.planItems, this.weightUnit);
+    const changed = this.ensurePlanItemsRepresentUnit(
+      this.planItems,
+      this.weightUnit
+    );
 
     if (!changed) {
       return;
@@ -8512,7 +9044,7 @@ class VitruvianApp {
       const friendly = this.getFriendlyUnitLabel();
       this.addLogEntry(
         `Plan "${planName}" converted to ${friendly} to match your preference.`,
-        "info",
+        "info"
       );
     }
   }
@@ -8521,22 +9053,26 @@ class VitruvianApp {
     return window.PlanRunnerPrototype.startPlan.call(this);
   }
 
-
-// Run the currently selected plan block (exercise or echo)
-// Uses the visible UI and calls startProgram()/startEcho() just like pressing the buttons.
+  // Run the currently selected plan block (exercise or echo)
+  // Uses the visible UI and calls startProgram()/startEcho() just like pressing the buttons.
   async _runCurrentPlanBlock() {
     return window.PlanRunnerPrototype._runCurrentPlanBlock.call(this);
   }
 
-// Decide next step after a block finishes: next set of same item, or next item.
-// Schedules rest and then calls _runCurrentPlanBlock() again.
+  // Decide next step after a block finishes: next set of same item, or next item.
+  // Schedules rest and then calls _runCurrentPlanBlock() again.
   _planAdvance(completion) {
     return window.PlanRunnerPrototype._planAdvance.call(this, completion);
   }
 
-
-// Show a ring countdown, update “up next”, wire Skip/+30s, then call onDone()
-  _beginRest(totalSec, onDone, labelText = "Next set", nextHtml = "", nextItemOrName = null) {
+  // Show a ring countdown, update “up next”, wire Skip/+30s, then call onDone()
+  _beginRest(
+    totalSec,
+    onDone,
+    labelText = "Next set",
+    nextHtml = "",
+    nextItemOrName = null
+  ) {
     if (Number(totalSec) > 0) {
       this.playRestStartChime();
     }
@@ -8547,7 +9083,7 @@ class VitruvianApp {
       onDone,
       labelText,
       nextHtml,
-      nextItemOrName,
+      nextItemOrName
     );
   }
 
@@ -8583,8 +9119,6 @@ class VitruvianApp {
     return window.PlanRunnerPrototype._planFinish.call(this, options);
   }
 
-
-
   /* =========================
      PLAN — PERSISTENCE
      ========================= */
@@ -8595,7 +9129,11 @@ class VitruvianApp {
   }
 
   getPlanNameCollator() {
-    if (!this._planNameCollator && typeof Intl !== "undefined" && typeof Intl.Collator === "function") {
+    if (
+      !this._planNameCollator &&
+      typeof Intl !== "undefined" &&
+      typeof Intl.Collator === "function"
+    ) {
       this._planNameCollator = new Intl.Collator(undefined, {
         sensitivity: "base",
         numeric: true,
@@ -8627,7 +9165,11 @@ class VitruvianApp {
     const year = Number(match[1]);
     const month = Number(match[2]);
     const day = Number(match[3]);
-    if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
+    if (
+      !Number.isFinite(year) ||
+      !Number.isFinite(month) ||
+      !Number.isFinite(day)
+    ) {
       return null;
     }
     const dateMs = Date.UTC(year, month - 1, day);
@@ -8656,7 +9198,9 @@ class VitruvianApp {
     }
 
     const todayMs = this.getTodayMidnightUtcMs();
-    const pastOrToday = entries.filter((entry) => entry.parsed.dateMs <= todayMs);
+    const pastOrToday = entries.filter(
+      (entry) => entry.parsed.dateMs <= todayMs
+    );
     const pool = pastOrToday.length ? pastOrToday : entries;
 
     pool.sort((a, b) => {
@@ -8680,7 +9224,10 @@ class VitruvianApp {
     if (!item.builderMeta || typeof item.builderMeta !== "object") {
       item.builderMeta = {};
     }
-    if (!item.builderMeta.setData || typeof item.builderMeta.setData !== "object") {
+    if (
+      !item.builderMeta.setData ||
+      typeof item.builderMeta.setData !== "object"
+    ) {
       item.builderMeta.setData = {};
     }
     return item.builderMeta.setData;
@@ -8693,7 +9240,8 @@ class VitruvianApp {
 
     const normalizedUnit = unit === "lb" ? "lb" : "kg";
     const weightDecimals = this.getLoadDisplayDecimalsForUnit(normalizedUnit);
-    const progressionDecimals = this.getProgressionDisplayDecimalsForUnit(normalizedUnit);
+    const progressionDecimals =
+      this.getProgressionDisplayDecimalsForUnit(normalizedUnit);
     const unitLabel = normalizedUnit === "lb" ? "LBS" : "KG";
     let mutated = false;
 
@@ -8704,7 +9252,10 @@ class VitruvianApp {
 
       const perCableKg = Number(item.perCableKg);
       if (Number.isFinite(perCableKg)) {
-        const displayValue = this.convertKgToDisplay(perCableKg, normalizedUnit);
+        const displayValue = this.convertKgToDisplay(
+          perCableKg,
+          normalizedUnit
+        );
         if (Number.isFinite(displayValue)) {
           const formatted = displayValue.toFixed(weightDecimals);
           const setData = this.ensurePlanItemSetData(item);
@@ -8723,9 +9274,13 @@ class VitruvianApp {
       const progressionKg = Number(item.progressionKg);
       let formattedProgression = "";
       if (Number.isFinite(progressionKg)) {
-        const progressionDisplay = this.convertKgToDisplay(progressionKg, normalizedUnit);
+        const progressionDisplay = this.convertKgToDisplay(
+          progressionKg,
+          normalizedUnit
+        );
         if (Number.isFinite(progressionDisplay)) {
-          formattedProgression = progressionDisplay.toFixed(progressionDecimals);
+          formattedProgression =
+            progressionDisplay.toFixed(progressionDecimals);
         }
       }
 
@@ -8760,7 +9315,10 @@ class VitruvianApp {
       localStorage.setItem(this.planKey(name), JSON.stringify(items ?? []));
       return true;
     } catch (error) {
-      this.addLogEntry(`Failed to save plan "${name}" locally: ${error.message}`, "error");
+      this.addLogEntry(
+        `Failed to save plan "${name}" locally: ${error.message}`,
+        "error"
+      );
       return false;
     }
   }
@@ -8783,7 +9341,7 @@ class VitruvianApp {
     } catch (error) {
       this.addLogEntry(
         `Failed to sync plan "${name}" to Dropbox: ${error.message}`,
-        "error",
+        "error"
       );
       if (!options.suppressError) {
         throw error;
@@ -8791,27 +9349,39 @@ class VitruvianApp {
     }
   }
 
-  plansKey() { return "vitruvian.plans.index"; }
-  planKey(name) { return `vitruvian.plan.${name}`; }
-  dropboxPlansKey() { return "vitruvian.plans.dropboxIndex"; }
+  plansKey() {
+    return "vitruvian.plans.index";
+  }
+  planKey(name) {
+    return `vitruvian.plan.${name}`;
+  }
+  dropboxPlansKey() {
+    return "vitruvian.plans.dropboxIndex";
+  }
 
   getAllPlanNames() {
     try {
       const raw = localStorage.getItem(this.plansKey());
       return raw ? JSON.parse(raw) : [];
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   }
 
   getDropboxPlanNames() {
     try {
       const raw = localStorage.getItem(this.dropboxPlansKey());
       return raw ? JSON.parse(raw) : [];
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   }
 
   setAllPlanNames(arr) {
     const names = Array.isArray(arr) ? Array.from(new Set(arr)) : [];
-    names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    names.sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" })
+    );
     try {
       localStorage.setItem(this.plansKey(), JSON.stringify(names));
     } catch {}
@@ -8820,7 +9390,9 @@ class VitruvianApp {
 
   setDropboxPlanNames(arr) {
     const names = Array.isArray(arr) ? Array.from(new Set(arr)) : [];
-    names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    names.sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" })
+    );
     try {
       localStorage.setItem(this.dropboxPlansKey(), JSON.stringify(names));
     } catch {}
@@ -8829,13 +9401,13 @@ class VitruvianApp {
 
   async ingestExternalPlan(name, items) {
     if (!name || !Array.isArray(items) || !items.length) {
-      throw new Error('Invalid plan payload');
+      throw new Error("Invalid plan payload");
     }
 
     try {
       localStorage.setItem(this.planKey(name), JSON.stringify(items));
     } catch (error) {
-      throw new Error('Unable to store plan locally');
+      throw new Error("Unable to store plan locally");
     }
 
     const names = new Set(this.getAllPlanNames());
@@ -8843,7 +9415,7 @@ class VitruvianApp {
     this.setAllPlanNames([...names]);
     this.refreshPlanSelectNames();
 
-    this.addLogEntry(`Stored plan "${name}" from Workout Builder`, 'info');
+    this.addLogEntry(`Stored plan "${name}" from Workout Builder`, "info");
   }
 
   setupPlanSelectAutoLoad() {
@@ -8884,7 +9456,10 @@ class VitruvianApp {
       let nextValue = "";
       if (previous && names.includes(previous)) {
         nextValue = previous;
-      } else if (this._preferredPlanSelection && names.includes(this._preferredPlanSelection)) {
+      } else if (
+        this._preferredPlanSelection &&
+        names.includes(this._preferredPlanSelection)
+      ) {
         nextValue = this._preferredPlanSelection;
       } else {
         nextValue = this.selectPlanNameForToday(names) || names[0];
@@ -8915,12 +9490,18 @@ class VitruvianApp {
   async saveCurrentPlan() {
     const nameInput = document.getElementById("planNameInput");
     const name = (nameInput?.value || "").trim();
-    if (!name) { alert("Enter a plan name first."); return; }
-    const normalized = this.ensurePlanItemsRepresentUnit(this.planItems, this.weightUnit);
+    if (!name) {
+      alert("Enter a plan name first.");
+      return;
+    }
+    const normalized = this.ensurePlanItemsRepresentUnit(
+      this.planItems,
+      this.weightUnit
+    );
     if (normalized) {
       this.addLogEntry(
         `Normalized plan data to ${this.getFriendlyUnitLabel()} before saving.`,
-        "info",
+        "info"
       );
     }
     try {
@@ -8933,7 +9514,10 @@ class VitruvianApp {
       names.add(name);
       this.setAllPlanNames([...names]);
       this.refreshPlanSelectNames();
-      this.addLogEntry(`Saved plan "${name}" (${this.planItems.length} items)`, "success");
+      this.addLogEntry(
+        `Saved plan "${name}" (${this.planItems.length} items)`,
+        "success"
+      );
       this._loadedPlanName = name;
       this._preferredPlanSelection = name;
       this.syncPlanNameInputTo(name);
@@ -8981,7 +9565,7 @@ class VitruvianApp {
         parsed = JSON.parse(raw);
       } catch (err) {
         throw new Error(
-          `Saved plan "${planName}" could not be parsed: ${err.message}`,
+          `Saved plan "${planName}" could not be parsed: ${err.message}`
         );
       }
       this.planItems = Array.isArray(parsed) ? parsed : [];
@@ -8999,14 +9583,14 @@ class VitruvianApp {
           const friendly = this.getFriendlyUnitLabel(normalizedPlanUnit);
           this.addLogEntry(
             `Switched to ${friendly} to match plan "${planName}".`,
-            "info",
+            "info"
           );
         }
       }
 
       const normalized = this.ensurePlanItemsRepresentUnit(
         this.planItems,
-        this.weightUnit,
+        this.weightUnit
       );
       if (normalized) {
         this.savePlanLocally(planName, this.planItems);
@@ -9018,7 +9602,7 @@ class VitruvianApp {
         }
         this.addLogEntry(
           `Normalized plan units to ${this.getFriendlyUnitLabel()}.`,
-          "info",
+          "info"
         );
       }
       this.renderPlanUI();
@@ -9034,10 +9618,16 @@ class VitruvianApp {
 
   async deleteSelectedPlan() {
     const sel = document.getElementById("planSelect");
-    if (!sel || !sel.value) { alert("No saved plan selected."); return; }
+    if (!sel || !sel.value) {
+      alert("No saved plan selected.");
+      return;
+    }
     const name = sel.value;
 
-    if (typeof window !== "undefined" && !window.confirm(`Delete plan "${name}"? This action cannot be undone.`)) {
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`Delete plan "${name}"? This action cannot be undone.`)
+    ) {
       this.addLogEntry(`Plan deletion for "${name}" cancelled by user`, "info");
       return;
     }
@@ -9055,7 +9645,7 @@ class VitruvianApp {
       } catch (error) {
         this.addLogEntry(
           `Failed to delete plan "${name}" from Dropbox: ${error.message}`,
-          "error",
+          "error"
         );
       }
     }
@@ -9069,7 +9659,6 @@ class VitruvianApp {
       alert(`Could not delete plan: ${e.message}`);
     }
   }
-
 }
 
 if (typeof window !== "undefined") {

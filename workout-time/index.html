@@ -3218,6 +3218,45 @@
                                     Unlimited reps with auto-stop after 5s at
                                     rest
                                 </div>
+                                <div style="margin-top: 15px">
+                                    <label
+                                        style="
+                                            display: flex;
+                                            align-items: center;
+                                            gap: 8px;
+                                            margin-bottom: 5px;
+                                        "
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            id="resistanceBandsToggle"
+                                            style="width: auto"
+                                        />
+                                        <span>Resistance Bands</span>
+                                    </label>
+                                    <div
+                                        style="
+                                            font-size: 0.75em;
+                                            color: var(--text-muted);
+                                            margin-top: 0;
+                                            line-height: 1.3;
+                                        "
+                                    >
+                                        Simulate elastic bands (heavier at top)
+                                    </div>
+                                    <div id="resistanceBandWeightContainer" class="hidden" style="margin-top: 8px; margin-left: 20px;">
+                                        <label for="resistanceBandWeightInput" style="font-size: 0.9em; color: var(--text-secondary); display: block; margin-bottom: 4px;">Band Weight (at top):</label>
+                                        <input type="number" id="resistanceBandWeightInput" value="0" min="0" max="100" step="1" style="width: 80px;" />
+                                        
+                                        <div style="margin-top: 8px;">
+                                            <label for="resistanceBandCurveInput" style="font-size: 0.9em; color: var(--text-secondary); display: block; margin-bottom: 4px;">Curve Type:</label>
+                                            <select id="resistanceBandCurveInput" style="width: 100%; padding: 4px; border-radius: 4px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--input-text);">
+                                                <option value="linear">Linear (Standard)</option>
+                                                <option value="exponential">Exponential (Quadratic)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -4019,11 +4058,207 @@
 
         <script src="https://leeoniya.github.io/uPlot/dist/uPlot.iife.js"></script>
         <script type="module" src="../shared/version.js"></script>
+                                            Export CSV
+                                        </button>
+                                    </div>
+                                    <div class="data-retention-note">
+                                        📊 Retains up to 2 hours of data.
+                                    </div>
+                                    <div id="loadGraph"></div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 style="color: var(--accent-color); margin-bottom: 10px">
+                                    Workout History
+                                </h3>
+                                <div
+                                    style="
+                                        background: #f8f9fa;
+                                        padding: 20px;
+                                        border-radius: 8px;
+                                    "
+                                >
+                                    <div
+                                        id="historyPagination"
+                                        class="history-pagination"
+                                    ></div>
+                                    <div
+                                        id="historyList"
+                                        style="
+                                            display: flex;
+                                            flex-direction: column;
+                                            gap: 10px;
+                                        "
+                                    >
+                                        <div
+                                            style="
+                                                color: var(--text-muted);
+                                                font-size: 0.9em;
+                                                text-align: center;
+                                                padding: 20px;
+                                            "
+                                        >
+                                            No workouts completed yet
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            id="planSetIndicator"
+                            class="plan-set-indicator is-hidden"
+                            aria-live="polite"
+                        >
+                            <div class="plan-set-indicator__label">Plan Progress</div>
+                            <div
+                                class="plan-set-indicator__name"
+                                id="planSetIndicatorName"
+                            >
+                                &nbsp;
+                            </div>
+                            <div class="plan-set-indicator__details">
+                                <span id="planSetIndicatorSet"></span>
+                                <span id="planSetIndicatorReps"></span>
+                            </div>
+                        </div>
+                        </div>
+
+                        <!-- Log card -->
+                    <div class="live-card">
+                        <h2>Console Log</h2>
+                        <div id="log"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <div
+            id="planSummaryOverlay"
+            class="plan-summary-overlay"
+            aria-hidden="true"
+        >
+            <div
+                class="plan-summary-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="planSummaryTitle"
+            >
+                <button
+                    type="button"
+                    class="plan-summary-close"
+                    id="planSummaryCloseBtn"
+                    aria-label="Close summary"
+                    title="Close summary"
+                >
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+                <h2 id="planSummaryTitle" class="plan-summary-title">
+                    Workout Summary
+                </h2>
+                <p id="planSummaryPlanName" class="plan-summary-plan-name"></p>
+                <div class="plan-summary-list" id="planSummaryList"></div>
+                <div class="plan-summary-total" id="planSummaryTotal"></div>
+                <div
+                    class="plan-summary-adjustments"
+                    id="planSummaryAdjustments"
+                    data-active-mode="flat"
+                >
+                    <h3 class="plan-summary-actions-title">Dial up the challenge next time</h3>
+                    <p class="plan-summary-actions-hint" id="planSummaryAdjustmentsHint">
+                        Increase every weighted set for this plan by a flat amount or percentage.
+                    </p>
+                    <div class="plan-summary-adjustment plan-summary-adjustment--toggle">
+                        <span class="plan-summary-adjustment__toggle-label" id="planSummaryToggleLabel"
+                            >Choose adjustment type</span
+                        >
+                        <button
+                            type="button"
+                            id="planSummaryAdjustmentToggle"
+                            class="unit-toggle-button plan-summary-mode-toggle"
+                            aria-label="Weight adjustments selected. Switch to percent adjustments."
+                            data-active-mode="flat"
+                        >
+                            <span class="unit-option" data-mode="flat">Weight</span>
+                            <span class="unit-separator">|</span>
+                            <span class="unit-option" data-mode="percent">%</span>
+                        </button>
+                    </div>
+                    <div class="plan-summary-adjustment" data-plan-summary-mode="flat">
+                        <label id="planSummaryFlatLabel" for="planSummaryFlatSelect"
+                            >Add weight per cable</label
+                        >
+                        <div class="plan-summary-adjustment__control">
+                            <select
+                                id="planSummaryFlatSelect"
+                                class="plan-summary-adjustment__select"
+                                aria-describedby="planSummaryFlatUnit"
+                            >
+                                <option value="">
+                                    Choose amount
+                                </option>
+                            </select>
+                            <span
+                                class="plan-summary-adjustment__unit"
+                                id="planSummaryFlatUnit"
+                            ></span>
+                        </div>
+                    </div>
+                    <div class="plan-summary-adjustment" data-plan-summary-mode="percent">
+                        <label id="planSummaryPercentLabel" for="planSummaryPercentSelect"
+                            >Increase by percentage</label
+                        >
+                        <div class="plan-summary-adjustment__control">
+                            <select
+                                id="planSummaryPercentSelect"
+                                class="plan-summary-adjustment__select"
+                                aria-describedby="planSummaryPercentUnit"
+                            >
+                                <option value="">
+                                    Choose amount
+                                </option>
+                            </select>
+                            <span class="plan-summary-adjustment__unit" id="planSummaryPercentUnit">%</span>
+                        </div>
+                    </div>
+                    <p
+                        class="plan-summary-adjustment__feedback"
+                        id="planSummaryAdjustmentFeedback"
+                        role="status"
+                        aria-live="polite"
+                    ></p>
+                </div>
+                <p class="plan-summary-next">
+                    Ready for more? Click the Start Plan button in the left pane to begin again.
+                </p>
+            </div>
+        </div>
+
+        <button
+            type="button"
+            id="planSummaryReopen"
+            class="plan-summary-reopen"
+            aria-label="Reopen workout summary"
+        >
+            <i class="bi bi-clipboard-data" aria-hidden="true"></i>
+            <span>View Summary</span>
+        </button>
+
+        <!-- Dropbox SDK -->
+        <script src="https://unpkg.com/dropbox@10.34.0/dist/Dropbox-sdk.min.js"></script>
+
+        <button type="button" id="appScrollUp" class="scroll-btn up" aria-label="Back to top">↑</button>
+        <button type="button" id="appScrollDown" class="scroll-btn down" aria-label="Jump to bottom">↓</button>
+
+        <script src="https://leeoniya.github.io/uPlot/dist/uPlot.iife.js"></script>
+        <script type="module" src="../shared/version.js"></script>
         <script type="module" src="../shared/weight-utils.js"></script>
         <script type="module" src="../shared/echo-telemetry.js"></script>
         <script src="modes.js"></script>
         <script src="protocol.js"></script>
         <script src="device.js"></script>
+        <script src="device-mock.js"></script>
         <script src="chart.js"></script>
         <script src="dropbox.js"></script>
         <script src="plan-runner.js"></script>
