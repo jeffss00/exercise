@@ -7941,17 +7941,20 @@ class VitruvianApp {
 
       let resistanceBandWeight = 0;
       if (isResistanceBands) {
-        if (currentPlanItem) {
+        // Prioritize input value if available, as it reflects user intent (and handles unit conversion)
+        if (resistanceBandWeightInput) {
+          const rawValue = parseFloat(resistanceBandWeightInput.value);
+          resistanceBandWeight = this.convertDisplayToKg(rawValue);
+          console.log(`[Debug] Band Input: ${rawValue}, Unit: ${this.weightUnit}, Converted Kg: ${resistanceBandWeight}`);
+        } else if (currentPlanItem) {
+          // Fallback to plan item (assume raw value, might need conversion if stored as display unit)
+          // TODO: Verify if plan items store kg or display units. For now, assume raw number.
           resistanceBandWeight =
             Number(currentPlanItem.resistanceBandWeight) ||
             Number(currentPlanItem.bandWeight) ||
             0;
-        } else if (resistanceBandWeightInput) {
-          // Convert from display unit to kg
-          const rawValue = parseFloat(resistanceBandWeightInput.value);
-          resistanceBandWeight = this.convertDisplayToKg(rawValue);
-          console.log(`[Debug] Band Input: ${rawValue}, Unit: ${this.weightUnit}, Converted Kg: ${resistanceBandWeight}`);
         }
+        
         if (isNaN(resistanceBandWeight) || resistanceBandWeight < 0) {
           resistanceBandWeight = 0;
         }
@@ -8345,7 +8348,7 @@ class VitruvianApp {
       }
 
       if (resistanceBandWeightInput) {
-        resistanceBandWeightInput.value = item.bandWeight || "";
+        resistanceBandWeightInput.value = item.bandWeight || item.resistanceBandWeight || "";
       }
     } else if (item.type === "echo") {
       const levelSelect = document.getElementById("echoLevel");
