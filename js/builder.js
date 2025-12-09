@@ -941,7 +941,9 @@ export const buildPlanItems = () => {
           videos,
           builderMeta,
           weightUnit: currentUnit,
-          exerciseIdNew: exerciseNumericId
+          exerciseIdNew: exerciseNumericId,
+          resistanceBands: Boolean(set.resistanceBands),
+          resistanceBandWeight: Number.isFinite(parseFloat(set.bandWeight)) ? parseFloat(set.bandWeight) : 0
         });
       }
     });

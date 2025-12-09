@@ -142,6 +142,8 @@ test('buildPlanItems normalizes builder entries into plan items', () => {
       videos: ['https://example.com/echo'],
       weightUnit: 'LBS',
       exerciseIdNew: 101,
+      resistanceBands: false,
+      resistanceBandWeight: 0,
       builderMeta: {
         exerciseId: 'exercise-1',
         exerciseIdNew: 101,
@@ -239,6 +241,8 @@ test('buildPlanItems normalizes builder entries into plan items', () => {
       videos: ['https://example.com/pull'],
       weightUnit: 'LBS',
       exerciseIdNew: 102,
+      resistanceBands: false,
+      resistanceBandWeight: 0,
       builderMeta: {
         exerciseId: 'exercise-2',
         exerciseIdNew: 102,
@@ -312,6 +316,52 @@ test('buildPlanItems encodes Time Under Tension Beast Mode correctly', () => {
     const [beastSet] = planItems;
     assert.equal(beastSet.mode, 3);
     assert.equal(beastSet.reps, 6);
+  } finally {
+    state.weightUnit = originalWeightUnit;
+    state.builder.order = originalOrder;
+    state.builder.items = new Map(originalItems);
+  }
+});
+
+test('buildPlanItems includes resistance bands properties', () => {
+  const originalWeightUnit = state.weightUnit;
+  const originalOrder = [...state.builder.order];
+  const originalItems = new Map(state.builder.items);
+
+  try {
+    state.weightUnit = 'LBS';
+    state.builder.order = ['exercise-bands'];
+    state.builder.items = new Map([
+      [
+        'exercise-bands',
+        {
+          exercise: {
+            id: 'exercise-bands',
+            name: 'Banded Squat',
+            videos: []
+          },
+          sets: [
+            {
+              mode: 'OLD_SCHOOL',
+              reps: '10',
+              weight: '100',
+              restSec: '60',
+              resistanceBands: true,
+              bandWeight: '20'
+            }
+          ]
+        }
+      ]
+    ]);
+
+    const planItems = buildPlanItems();
+    assert.equal(planItems.length, 1);
+    const [bandSet] = planItems;
+
+    assert.equal(bandSet.resistanceBands, true);
+    assert.equal(bandSet.resistanceBandWeight, 20);
+    assert.equal(bandSet.weightUnit, 'LBS');
+    assert.equal(bandSet.perCableKg, 45.359); // 100 lbs
   } finally {
     state.weightUnit = originalWeightUnit;
     state.builder.order = originalOrder;

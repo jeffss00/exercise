@@ -4,7 +4,7 @@ class DropboxManager {
   constructor() {
     // IMPORTANT: Replace this with your actual Dropbox App Key
     // Create app at: https://www.dropbox.com/developers/apps
-    this.clientId = "6omcza3uejr7cok"; // TODO: Replace with your app key
+    this.clientId = "at0gbpjkt7lbm5p"; // TODO: Replace with your app key
     this.redirectUri = window.location.origin + window.location.pathname;
     this.dbx = null;
     this.isConnected = false;
@@ -20,6 +20,21 @@ class DropboxManager {
     console.log(`[Dropbox ${type}] ${message}`);
     if (this.onLog) {
       this.onLog(message, type);
+    }
+  }
+
+  getSafeErrorTag(error) {
+    if (!error) return null;
+    try {
+      // Handle various nesting levels of Dropbox SDK errors
+      return (
+        error?.error?.error?.[".tag"] ||
+        error?.error?.[".tag"] ||
+        error?.[".tag"] ||
+        null
+      );
+    } catch (e) {
+      return null;
     }
   }
 
@@ -185,11 +200,15 @@ class DropboxManager {
       await client.filesCreateFolderV2({ path: "/workouts" });
       this.log("Created /workouts folder", "success");
     } catch (error) {
-      if (error.error?.error[".tag"] === "path" && error.error.error.path[".tag"] === "conflict") {
+      const errorTag = this.getSafeErrorTag(error);
+      const pathTag = error?.error?.error?.path?.[".tag"];
+      
+      if (errorTag === "path" && pathTag === "conflict") {
         // Folder already exists, that's fine
         this.log("Workouts folder already exists", "info");
       } else {
-        this.log(`Failed to create folder: ${error.message}`, "error");
+        console.error("[Dropbox] Folder creation error details:", error);
+        this.log(`Failed to create workouts folder: ${error.message || "Unknown error"}`, "error");
       }
     }
 
@@ -197,7 +216,10 @@ class DropboxManager {
       await client.filesCreateFolderV2({ path: "/plans" });
       this.log("Created /plans folder", "success");
     } catch (error) {
-      if (error.error?.error[".tag"] === "path" && error.error.error.path[".tag"] === "conflict") {
+      const errorTag = this.getSafeErrorTag(error);
+      const pathTag = error?.error?.error?.path?.[".tag"];
+      
+      if (errorTag === "path" && pathTag === "conflict") {
         this.log("Plans folder already exists", "info");
       } else {
         this.log(`Failed to create plans folder: ${error.message}`, "error");
@@ -208,7 +230,10 @@ class DropboxManager {
       await client.filesCreateFolderV2({ path: "/custom_exercises" });
       this.log("Created /custom_exercises folder", "success");
     } catch (error) {
-      if (error.error?.error[".tag"] === "path" && error.error.error.path[".tag"] === "conflict") {
+       const errorTag = this.getSafeErrorTag(error);
+      const pathTag = error?.error?.error?.path?.[".tag"];
+      
+      if (errorTag === "path" && pathTag === "conflict") {
         this.log("Custom exercises folder already exists", "info");
       } else {
         this.log(`Failed to create custom exercises folder: ${error.message}`, "error");
@@ -270,8 +295,12 @@ class DropboxManager {
       let totalFileCount = 0;
 
       const considerEntries = (entries) => {
+        if (!Array.isArray(entries)) return;
+        
         for (const entry of entries) {
-          if (entry[".tag"] === "file" && entry.name.endsWith(".json")) {
+          if (!entry) continue;
+          
+          if (entry?.[".tag"] === "file" && entry.name && entry.name.endsWith(".json")) {
             totalFileCount += 1;
             topFiles.push(entry);
           }
